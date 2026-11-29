@@ -157,8 +157,8 @@ input[type=password], input[type=text] {
 .hero .v { font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .hero .v small { font-size: 15px; font-weight: 600; margin-left: 1px; letter-spacing: 0; }
 .hero .n { color: var(--text-3); font-size: 12px; margin-top: 1px; }
-.hero-sub { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: 13px; color: var(--text-2); line-height: 1.6; }
-.hero-sub b { color: var(--text); font-variant-numeric: tabular-nums; }
+/* 오늘 매출 · 누적 매출 테두리 강조 (사용자 11-29 '오늘 매출, 누적 매출에 테두리 강조해줘'). 2px 테두리만큼 안쪽 여백을 1px 줄여 칸 크기는 그대로 */
+.tile.hl { border: 2px solid var(--accent); padding: 11px 13px; }
 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 5px; vertical-align: 1px; }
 .live.off { background: var(--text-3); }
 @media (max-width: 420px) { .hero .v { font-size: 28px; } .hero .k { font-size: 12px; } }
@@ -489,6 +489,10 @@ input[type=password], input[type=text] {
   // 출시일: 11-06 밤 App Store 0.1.0 이지만 사실상 11-07 부터 (사용자 11-11 '사실상 우리가 6일에 출시했다기보다 7일 출시지?').
   // 그 전 날짜는 비공개 테스트라 날짜별 표 · 그래프에서 뺌. 서버(43단계)가 launch_day 를 주면 그걸 씀
   const LAUNCH = "11-07";
+  // 누적 매출 시작일 = 처음 매출이 생긴 날 (한국 날짜, 사용자 11-29 '처음 매출 발생한 시점이 몇일이지 … 누적 매출 (26.11.11 ~) 이런느낌').
+  // 서버가 주는 날짜별 숫자(days)는 최근 14일뿐이라 첫날이 안 들어 있음 → 운영 purchases 를 읽기만 해서 확인한 날로 적음:
+  // 누적 매출과 같은 기준 (테스트 · 환불 뺌) 첫 결제 2026-11-08 05:28 KST, 그 전 결제 0건 (11-29 조회)
+  const FIRST_SALE = "26.11.08";
 
   // 구역 칸 (164단계 서버 prog_* · quit_*): 앞쪽 구역은 하나씩, 뒤로 갈수록 묶음. 구역 = 쉬움 1~20구역, 보통 = 21~40구역 …
   const ZONE_KEYS = [["z1_1", "1-1 못 깸"], ["z1", "1구역"], ["z2", "2구역"], ["z3", "3구역"], ["z4", "4구역"], ["z5", "5구역"],
@@ -813,32 +817,27 @@ input[type=password], input[type=text] {
     // 맨 위 강조 세 숫자 (사용자 11-21 '현재 접속자 오늘 접속자 꾸준히 오는사람 등 강조할것들 잘보이게'):
     //   지금 접속 중 = 최근 5분 안에 게임이 저장을 올린 계정 (켜 두면 2분마다 올림) · 오늘 접속 = 오늘(한국 날짜) 들어온 플레이어 (1-1 깬 계정) ·
     //   꾸준히 오는 사람 = 최근 7일 중 3일 이상 들어온 플레이어 (139단계 서버 regulars_3of7. 서버가 아직 안 주면 108단계 '어제나 오늘 또 옴').
-    // 아래 줄 = 최근 24시간 · 최근 3일 (108단계) + 다음 날 · 7일째 또 온 비율 (139단계 d1 · d7: 그저께 · 8일 전 새 계정 중 어제 또 들어온 계정)
-    const pct = (o) => (o && o.n ? Math.round(100 * o.back / o.n) + "%" : "-");
+    // 그 밑에 있던 '최근 24시간 · 최근 3일' 줄과 '다음 날 또 옴 · 7일째 또 옴' 줄은 뺌 (사용자 11-29 '… 이거는 없애주고')
     const reg3 = has(d.regulars_3of7);
     const big = (k, v, n, live) => '<div><div class="k">' + (live === undefined ? "" : '<i class="live' + (live ? "" : " off") + '"></i>') + esc(k) +
       '</div><div class="v">' + (has(v) ? fmt(v) + "<small>명</small>" : "-") + '</div><div class="n">' + esc(n) + "</div></div>";
-    let sub = "최근 24시간 <b>" + (has(d.active_24h) ? fmt(d.active_24h) + "명" : "-") + "</b> · 최근 3일 <b>" + (has(d.active_3d) ? fmt(d.active_3d) + "명" : "-") + "</b>";
-    if (d.d1 || d.d7) {
-      sub += "<br>다음 날 또 옴 <b>" + pct(d.d1) + "</b>" + (d.d1 ? " (그저께 새 계정 " + fmt(d.d1.n) + "개 중 " + fmt(d.d1.back) + "개)" : "") +
-        " · 7일째 또 옴 <b>" + pct(d.d7) + "</b>" + (d.d7 ? " (" + fmt(d.d7.n) + "개 중 " + fmt(d.d7.back) + "개)" : "");
-    }
     $("hero").innerHTML = '<div class="hero">' +
       big("지금 접속 중", d.online, "최근 5분", (d.online || 0) > 0) +
       big("오늘 접속", d.active_today, "오늘 들어온 사람") +
       big("꾸준히 오는 사람", reg3 ? d.regulars_3of7 : d.regulars, reg3 ? "7일 중 3일 이상" : "어제나 오늘 또 옴") +
-      '</div><div class="hero-sub">' + sub + "</div>";
+      "</div>";
+    // 칸 이름만 바꿈, 숫자는 그대로 (사용자 11-29 '전체 플레이어 -> 전체 다람쥐 / 오늘 새 플레이어 -> 신입 다람쥐 이름만 바꿔주고')
     $("tiles").innerHTML =
-      tile("전체 플레이어", fmt(d.players), "iOS " + fmt(d.players_ios) + " · Android " + fmt(d.players_android)) +
-      tile("오늘 새 플레이어", fmt(today.players), "iOS " + fmt(today.ios) + " · Android " + fmt(today.android)) +
+      tile("전체 다람쥐", fmt(d.players), "iOS " + fmt(d.players_ios) + " · Android " + fmt(d.players_android)) +
+      tile("신입 다람쥐", fmt(today.players), "iOS " + fmt(today.ios) + " · Android " + fmt(today.android)) +
       tile("최고 스테이지", stageName(d.top_stage), topNote) +
       tile("바로 나감 (최근 3일)", new3 ? Math.round(100 * bounce3 / new3) + "%" : "-",
         "1-1 을 깨기 전에 나감\n새 계정 " + fmt(new3) + "개 중 " + fmt(bounce3) + "개");      // 사용자 11-21 '바로 나감이라는건 어느구역에서 나가는걸 말하는지'
     $("rev").innerHTML =
       tile("어제 매출", won(yest.krw), paid(yest.orders)) +
-      tile("오늘 매출", won(today.krw), paid(today.orders)) +
+      tile("오늘 매출", won(today.krw), paid(today.orders), "hl") +
       tile("최근 7일 매출", won(sum(last7, "krw")), paid(sum(last7, "orders"))) +
-      tile("누적 매출", won(d.krw_total), paid(d.orders_total) + (has(d.refunds_total) ? " · 환불 " + fmt(d.refunds_total) + "건" : ""));
+      tile("누적 매출 (" + FIRST_SALE + " ~)", won(d.krw_total), paid(d.orders_total) + (has(d.refunds_total) ? " · 환불 " + fmt(d.refunds_total) + "건" : ""), "hl");
     drawChart(days);
     lastData = d;
     drawStages();
