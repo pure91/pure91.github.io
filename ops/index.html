@@ -157,6 +157,11 @@ input[type=password], input[type=text] {
 .hero .v { font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .hero .v small { font-size: 15px; font-weight: 600; margin-left: 1px; letter-spacing: 0; }
 .hero .n { color: var(--text-3); font-size: 12px; margin-top: 1px; }
+/* 역대 최고 줄 (12-01): 좁은 화면에서는 날짜가 통째로 다음 줄로 */
+.hero .r { color: var(--text-2); font-size: 12px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); word-break: keep-all; }
+.hero .r b { color: var(--text); font-weight: 700; }
+.hero .r .nw { white-space: nowrap; color: var(--text-3); }
+.tile.zone .v, .tile.zone .n { word-break: keep-all; }
 /* 오늘 매출 · 누적 매출 테두리 강조 (사용자 11-29 '오늘 매출, 누적 매출에 테두리 강조해줘'). 2px 테두리만큼 안쪽 여백을 1px 줄여 칸 크기는 그대로 */
 .tile.hl { border: 2px solid var(--accent); padding: 11px 13px; }
 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 5px; vertical-align: 1px; }
@@ -577,7 +582,9 @@ input[type=password], input[type=text] {
       cell("들어온 플레이어", fmt(players), "1-1 깬 계정") +
       cell("새 계정", fmt(all), WIN_NAME[v] + " 가입") +
       cell("그중 떠남", fmt(gone), pct + "% · 남음 " + fmt(all - gone) + "명");
-    $("quitNote").textContent = "새 계정이 지금 멈춘 곳 · 떠남 = " + (v === "0d" ? "2시간" : "24시간") + " 넘게 안 옴 · 1-1 못 깸 = 바로 나감";
+    // 떠남 기준: 7일 · 3일 = 24시간, 오늘 = 12시간 (206단계 서버 quit_0d_h, 사용자 12-01 '떠남을 2시간으로 보면안될것같아
+    // 12시간이나 24시간이 더 정확할것같아'. 오늘 가입한 계정은 24시간이 안 돼서 24시간이면 아무도 떠남이 안 됨). 예전 서버는 2시간
+    $("quitNote").textContent = "새 계정이 지금 멈춘 곳 · 떠남 = " + (v === "0d" ? (d.quit_0d_h || 2) + "시간" : "24시간") + " 넘게 안 옴";
     const shown = ZONE_KEYS.filter(([k]) => (q[k] || [])[0]);
     if (!shown.length) { $("quits").innerHTML = '<div class="muted">아직 없어요.</div>'; return; }
     const mx = Math.max(1, ...shown.map(([k]) => q[k][0]));
@@ -802,11 +809,21 @@ input[type=password], input[type=text] {
     const has = (v) => v !== null && v !== undefined;
     // 결제한 사람 · 최고 스테이지 주인: 닉네임 #태그 (닉네임이 없으면 순위표처럼 '보안관 #태그'). 서버가 이름을 안 주면 그 칸은 비움
     const who = (o) => o.tag ? (o.name ? o.name + " #" + o.tag : "보안관 #" + o.tag) : "";
-    // 최근 3일 (오늘 포함, 한국 날짜, 날짜별 표의 마지막 3줄).
-    // 바로 나감은 그 3일 동안 새로 온 사람 중 1-1 을 못 깬 비율 (막 들어와 아직 1-1 중인 사람도 잠깐 셈) (사용자 11-08)
-    const last3 = days.slice(-3);
-    const bounce3 = last3.reduce((a, r) => a + (r.bounces || 0), 0);
-    const new3 = last3.reduce((a, r) => a + (r.players || 0) + (r.bounces || 0), 0);
+    // 최근 3일 가장 많이 떠난 구역 ('바로 나감' 칸 대신, 사용자 12-01 '바로나감 영역은 크게 중요하지 않은것같아서 지우고
+    // 최근 3일 가장 많이 떠난 구역 어디인지 넣는게 좋을듯'): 164단계 서버 quit_3d {칸: [새 계정, 떠남]} 에서 떠난 계정이 가장 많은 칸.
+    // 같으면 앞쪽 구역. 떠남 = 24시간 넘게 안 옴 (아래 '진행도 · 그만두는 곳' 3일과 같은 숫자)
+    const q3 = d.quit_3d || null;
+    let qTop = null;
+    if (q3) ZONE_KEYS.forEach(([k, label]) => {
+      const g = (q3[k] || [])[1] || 0;
+      if (g > 0 && (!qTop || g > qTop.g)) qTop = { label: label, n: (q3[k] || [])[0] || 0, g: g };
+    });
+    // 역대 최고 (206단계 서버 rec, 사용자 12-01 '지금 접속중 · 오늘 접속 · 신입 다람쥐 하루 역대 최고 몇명인지(날짜)'):
+    // 하루 최고 · 그날 (같으면 먼저 난 날). 지금 접속 중은 그 시각도. 오늘이면 '오늘'. 서버가 아직 안 주면 줄 없음
+    const rec = d.rec || {};
+    const recDay = (o) => o.d === rec.today ? "오늘" : o.d;
+    const recLine = (o, at) => !o || !has(o.n) ? "" :
+      '역대 최고 <b>' + fmt(o.n) + '명</b> <span class="nw">(' + esc(recDay(o) + (at && o.at ? " " + o.at : "")) + ")</span>";
     // 어제 · 최근 7일 (오늘 포함) 은 이미 받은 날짜별 숫자를 더한 값이라 서버에 더 묻지 않음 (사용자 11-10 '메모리 부담이나 게임 서버에 영향주면 하지말고')
     const yest = days[days.length - 2] || {};
     const last7 = days.slice(-7);
@@ -819,20 +836,23 @@ input[type=password], input[type=text] {
     //   꾸준히 오는 사람 = 최근 7일 중 3일 이상 들어온 플레이어 (139단계 서버 regulars_3of7. 서버가 아직 안 주면 108단계 '어제나 오늘 또 옴').
     // 그 밑에 있던 '최근 24시간 · 최근 3일' 줄과 '다음 날 또 옴 · 7일째 또 옴' 줄은 뺌 (사용자 11-29 '… 이거는 없애주고')
     const reg3 = has(d.regulars_3of7);
-    const big = (k, v, n, live) => '<div><div class="k">' + (live === undefined ? "" : '<i class="live' + (live ? "" : " off") + '"></i>') + esc(k) +
-      '</div><div class="v">' + (has(v) ? fmt(v) + "<small>명</small>" : "-") + '</div><div class="n">' + esc(n) + "</div></div>";
+    const big = (k, v, n, live, r, rt) => '<div><div class="k">' + (live === undefined ? "" : '<i class="live' + (live ? "" : " off") + '"></i>') + esc(k) +
+      '</div><div class="v">' + (has(v) ? fmt(v) + "<small>명</small>" : "-") + '</div><div class="n">' + esc(n) + "</div>" +
+      (r ? '<div class="r"' + (rt ? ' title="' + esc(rt) + '"' : "") + ">" + r + "</div>" : "") + "</div>";
     $("hero").innerHTML = '<div class="hero">' +
-      big("지금 접속 중", d.online, "최근 5분", (d.online || 0) > 0) +
-      big("오늘 접속", d.active_today, "오늘 들어온 사람") +
+      big("지금 접속 중", d.online, "최근 5분", (d.online || 0) > 0, recLine(rec.online, true),
+        rec.online_since ? rec.online_since + " 부터 1분마다 적은 하루 최고" : "") +
+      big("오늘 접속", d.active_today, "오늘 들어온 사람", undefined, recLine(rec.active)) +
       big("꾸준히 오는 사람", reg3 ? d.regulars_3of7 : d.regulars, reg3 ? "7일 중 3일 이상" : "어제나 오늘 또 옴") +
       "</div>";
     // 칸 이름만 바꿈, 숫자는 그대로 (사용자 11-29 '전체 플레이어 -> 전체 다람쥐 / 오늘 새 플레이어 -> 신입 다람쥐 이름만 바꿔주고')
     $("tiles").innerHTML =
       tile("전체 다람쥐", fmt(d.players), "iOS " + fmt(d.players_ios) + " · Android " + fmt(d.players_android)) +
-      tile("신입 다람쥐", fmt(today.players), "iOS " + fmt(today.ios) + " · Android " + fmt(today.android)) +
+      tile("신입 다람쥐", fmt(today.players), "iOS " + fmt(today.ios) + " · Android " + fmt(today.android) +
+        (rec.new && has(rec.new.n) ? "\n역대 최고 " + fmt(rec.new.n) + "명 (" + recDay(rec.new) + ")" : "")) +
       tile("최고 스테이지", stageName(d.top_stage), topNote) +
-      tile("바로 나감 (최근 3일)", new3 ? Math.round(100 * bounce3 / new3) + "%" : "-",
-        "1-1 을 깨기 전에 나감\n새 계정 " + fmt(new3) + "개 중 " + fmt(bounce3) + "개");      // 사용자 11-21 '바로 나감이라는건 어느구역에서 나가는걸 말하는지'
+      tile("가장 많이 떠난 구역", qTop ? qTop.label : "-",
+        "최근 3일 · " + (qTop ? "새 계정 " + fmt(qTop.n) + "명 중 " + fmt(qTop.g) + "명 떠남" : q3 ? "아직 떠난 계정 없음" : "-"), "zone");
     $("rev").innerHTML =
       tile("어제 매출", won(yest.krw), paid(yest.orders)) +
       tile("오늘 매출", won(today.krw), paid(today.orders), "hl") +
