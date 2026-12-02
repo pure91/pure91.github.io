@@ -173,28 +173,12 @@ input[type=password], input[type=text] {
 .live.off { background: var(--text-3); }
 @media (max-width: 420px) { .hero .v { font-size: 28px; } .hero .k { font-size: 12px; } }
 .hbar .pct { color: var(--text-3); font-size: 12px; margin-left: 4px; }
-.qbars .hbar { grid-template-columns: 84px 1fr auto; font-size: 14px; }
-/* 진행도 · 그만두는 곳 한 카드 (사용자 11-26 '새계정 몇명에서 몇명떠난건지 잘보였으면 … 오늘 들어온 플레이어 진행도랑 같이보면') */
-.pq-sum { margin: 0 0 4px; }
-.pq-sum .k { white-space: normal; }
-.pq-sec { border-top: 1px solid var(--grid); padding-top: 10px; margin-top: 12px; }
-.pq-sec h3 { font-size: 14px; margin: 0 0 4px; }
-.pq-sec h3 span { color: var(--text-3); font-weight: 400; font-size: 12px; }
-.pq-sec .legend { margin: 4px 0 2px; }
-.qfill { display: flex; gap: 2px; height: 12px; min-width: 2px; }
-.qfill i { flex-basis: 0; min-width: 2px; height: 12px; }
-.qfill i.q-stay { background: var(--accent); }
-.qfill i.q-gone { background: var(--text-3); }
-.qfill i:last-child { border-radius: 0 4px 4px 0; }
-.qbars .c b { font-weight: 700; }
-.qbars .c .q-g { color: var(--text-2); margin-left: 6px; }
 /* 자동 제한된 계정: '걸린 뒤에도 접속' 은 주황 바탕 (사용자 11-26 '다른 색으로'), 오른쪽 걸린 때 밑에 '걸린 지 N일' */
 .pill.warn { color: var(--warn); background: var(--warn-soft); font-weight: 600; }
 .fat { text-align: right; }
 .fat em { display: block; font-style: normal; color: var(--text-3); font-size: 12px; }
-.qbars .hbar .c { white-space: nowrap; }
-.hbar .gone { color: var(--text-3); font-size: 12px; margin-left: 6px; }
-#stageNote, #quitNote { margin: -4px 0 6px; }
+#stageNote { margin: -4px 0 6px; }
+#refundNote { margin: -4px 0 4px; line-height: 1.5; }
 .chat-seg { display: flex; flex-wrap: wrap; margin: 10px 0 2px; }
 .chat-line { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .chat-line:first-child { border-top: 0; }
@@ -213,11 +197,36 @@ input[type=password], input[type=text] {
 .kv .bad { color: var(--bad); font-weight: 600; }
 .kv a { color: var(--accent); }
 .pill.good { color: var(--good); }
-.ops-sec { margin-top: 14px; }
-.ops-sec h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+/* 운영 점검 (사용자 12-03 '보기 쉽게 … 내가 뭘 확인해야할지 모르겠어'): 맨 위 할 일, 그 밑 분야마다 한 줄 (✓ / !), 누르면 자세히 */
+#opsNote { margin: -4px 0 4px; }
+.todo { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--grid); font-size: 14px; line-height: 1.45; }
+.todo .pill { flex: none; margin-top: 1px; font-weight: 600; min-width: 44px; text-align: center; }
+.todo > div { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.todo .act { color: var(--text-2); font-size: 13px; margin-top: 1px; }
+.todo .who { color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.todo-none { display: flex; align-items: center; gap: 8px; padding: 10px 0 8px; font-size: 15px; font-weight: 700; color: var(--good); border-bottom: 1px solid var(--grid); }
+.ops-copy { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px 0 4px; }
+.ops-copy.hide { display: none; }
+button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
+#opsAreas { margin-top: 6px; }
+.area { border-bottom: 1px solid var(--grid); }
+.area:last-child { border-bottom: 0; }
+.area > summary { list-style: none; display: grid; grid-template-columns: 20px auto 1fr 10px; gap: 8px; align-items: center; padding: 10px 0; cursor: pointer; font-size: 14px; }
+.area > summary::-webkit-details-marker { display: none; }
+.area .nm { font-weight: 600; white-space: nowrap; }
+.area .st { color: var(--text-2); font-size: 13px; text-align: right; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.area .chev { width: 7px; height: 7px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: rotate(-45deg); transition: transform .15s; justify-self: center; }
+.area[open] .chev { transform: rotate(45deg); }
+.ic { display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 50%; text-align: center; font-size: 12px; font-weight: 800; flex: none; }
+.ic.ok { color: var(--good); font-size: 15px; }
+.ic.warn { color: var(--warn); background: var(--warn-soft); }
+.ic.bad { color: #fff; background: var(--bad); }
+.area-body { padding: 0 0 10px 28px; }
+.area-body .kv > span { word-break: keep-all; }
 .ops-w { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13px; line-height: 1.45; }
-.ops-w:last-child { border-bottom: 0; }
 .ops-w .pill { flex: none; }
+.ops-w .act { color: var(--text-3); }
+@media (max-width: 420px) { .area-body { padding-left: 0; } }
 </style>
 </head>
 <body>
@@ -248,8 +257,9 @@ input[type=password], input[type=text] {
         <span class="pill" id="opsPill"></span>
       </div>
       <div class="muted" id="opsNote"></div>
-      <div id="opsWarn"></div>
-      <div id="opsBody"></div>
+      <div id="opsTodo"></div>
+      <div class="ops-copy hide" id="opsCopyRow"><span class="muted" id="opsCopied"></span><button type="button" class="small" id="opsCopy">할 일 복사</button></div>
+      <div id="opsAreas"></div>
     </div>
 
     <div class="card">
@@ -266,23 +276,13 @@ input[type=password], input[type=text] {
 
     <div class="card">
       <div class="card-h">
-        <h2>진행도 · 그만두는 곳</h2>
+        <h2>플레이어 진행도</h2>
         <div class="seg hide" id="stageSeg" role="group" aria-label="기간">
           <button type="button" data-k="7d">7일</button><button type="button" data-k="3d">3일</button><button type="button" data-k="0d">오늘</button>
         </div>
       </div>
-      <div class="hero pq-sum hide" id="pqSum"></div>
-      <div class="pq-sec">
-        <h3>플레이어 진행도 <span>(최고 스테이지)</span></h3>
-        <div class="muted" id="stageNote"></div>
-        <div id="stages"></div>
-      </div>
-      <div class="pq-sec hide" id="quitCard">
-        <h3>어디서 그만두나 <span>(새 계정)</span></h3>
-        <div class="legend"><span><i style="background:var(--accent)"></i>남음</span><span><i style="background:var(--text-3)"></i>떠남</span></div>
-        <div class="muted" id="quitNote"></div>
-        <div id="quits"></div>
-      </div>
+      <div class="muted" id="stageNote"></div>
+      <div id="stages"></div>
     </div>
 
     <div class="card">
@@ -302,6 +302,7 @@ input[type=password], input[type=text] {
 
     <div class="card hide" id="refundCard">
       <h2>환불</h2>
+      <div class="muted" id="refundNote">환불되면 그 사람이 다음에 앱을 열 때 게임이 저절로 되가져가요 (재화 · 켜 준 효과, 이미 받은 무기 · 펫 · 스킨은 그대로). 따로 할 일은 없어요.</div>
       <div id="refunds"></div>
     </div>
 
@@ -333,11 +334,6 @@ input[type=password], input[type=text] {
       <div class="muted" id="chatNote">누를 때만 불러와요 · 사람이 쓴 글 최근 300줄 · 채팅 글은 3일 뒤 지워져요</div>
       <div class="seg chat-seg hide" id="chatSeg" role="group" aria-label="길드"></div>
       <div id="chat"></div>
-    </div>
-
-    <div class="card hide" id="healthCard">
-      <h2>서버 상태</h2>
-      <div id="health"></div>
     </div>
 
     <div class="notes">
@@ -561,8 +557,9 @@ input[type=password], input[type=text] {
   // 플레이어 진행도: 최근 7일 · 3일 · 오늘 들어온 플레이어(1-1 깬 계정)의 최고 스테이지 (사용자 11-24 '7일, 3일, 오늘로 볼게요').
   // 옛 서버(146단계까지)면 예전처럼 stage_buckets_7d 한 가지만
   let lastData = null;
-  // 11-26 (사용자 '오늘 들어온 플레이어 진행도랑 같이보면'): 진행도 · 그만두는 곳이 한 카드, 기간 칸 하나로 같이 바뀜
-  const stageView = segPick("stageSeg", "acorn_ops_stage_win", "7d", () => { drawStages(); drawQuit(); });
+  // 12-03 (사용자 '진행도 그만 두는곳 오늘나감 차트는 없어도될것같아'): '어디서 그만두나' (남음 · 떠남) 와 그 위 큰 숫자 셋을 빼고 진행도만.
+  // 떠난 곳은 맨 위 '가장 많이 떠난 구역' 칸 (서버 quit_3d) 에 그대로
+  const stageView = segPick("stageSeg", "acorn_ops_stage_win", "7d", () => drawStages());
   function drawStages() {
     const d = lastData || {};
     if (!d.prog_7d) {
@@ -574,50 +571,14 @@ input[type=password], input[type=text] {
       return;
     }
     const v = stageView();
-    const keys = ZONE_KEYS.slice(1);      // 1-1 을 깬 사람만 (못 깬 계정은 아래 '어디서 그만두나')
+    const keys = ZONE_KEYS.slice(1);      // 1-1 을 깬 사람만
     const total = (w) => keys.reduce((a, [k]) => a + ((d["prog_" + w] || {})[k] || 0), 0);
     $("stageSeg").classList.remove("hide");
     segMark("stageSeg", v);
-    $("stageNote").textContent = WIN_NAME[v] + " 들어온 플레이어 " + fmt(total(v)) + "명이 간 곳까지 · 구역 = 쉬움 1~20구역, 보통 = 21~40구역";
+    $("stageNote").textContent = WIN_NAME[v] + " 들어온 플레이어 " + fmt(total(v)) + "명이 간 곳까지 (최고 스테이지) · 구역 = 쉬움 1~20구역, 보통 = 21~40구역";
     const sb = d["prog_" + v] || {};
     const mx = Math.max(1, ...keys.map(([k]) => sb[k] || 0));
     $("stages").innerHTML = keys.map(([k, label]) => hbar(label, sb[k], mx, fmt(sb[k]))).join("");
-  }
-
-  // 어디서 그만두나 (164단계 서버 quit_*, 사용자 11-24 '나가는 구역 조금 더 세분화 … 또 어디서 나가는지 알고싶어서요'):
-  // 그 기간에 새로 온 계정이 지금 멈춰 있는 칸 [명, 떠난 명]. 떠남 = 24시간 넘게 안 옴 (오늘 새로 온 계정은 2시간). 옛 서버면 칸을 숨김
-  // 위 큰 숫자 셋: 들어온 플레이어 · 새 계정 · 그중 떠남 (사용자 11-26 '새계정 몇명에서 몇명떠난건지 잘보였으면해 text가 작아서')
-  const qbar = (label, n, g, mx) => {
-    const stay = Math.max(0, n - g);
-    return '<div class="hbar" title="' + esc(label + " · 새 계정 " + fmt(n) + "명 중 떠남 " + fmt(g) + "명") + '"><span>' + esc(label) + "</span>" +
-      '<div class="track"><div class="qfill" style="width:' + (100 * n / mx) + '%">' +
-      (stay ? '<i class="q-stay" style="flex-grow:' + stay + '"></i>' : "") + (g ? '<i class="q-gone" style="flex-grow:' + g + '"></i>' : "") +
-      '</div></div><span class="c"><b>' + fmt(n) + '</b>명<span class="q-g">떠남 <b>' + fmt(g) + "</b></span></span></div>";
-  };
-  function drawQuit() {
-    const d = lastData || {};
-    const ok = !!(d.quit_7d && d.prog_7d);
-    $("quitCard").classList.toggle("hide", !ok);
-    $("pqSum").classList.toggle("hide", !ok);
-    if (!ok) return;
-    const v = stageView();
-    const q = d["quit_" + v] || {};
-    const sum = (i) => ZONE_KEYS.reduce((a, [k]) => a + ((q[k] || [])[i] || 0), 0);
-    const all = sum(0), gone = sum(1);
-    const players = ZONE_KEYS.slice(1).reduce((a, [k]) => a + ((d["prog_" + v] || {})[k] || 0), 0);
-    const pct = all ? Math.round(100 * gone / all) : 0;
-    const cell = (k, val, n) => '<div><div class="k">' + esc(k) + '</div><div class="v">' + val + '<small>명</small></div><div class="n">' + esc(n) + "</div></div>";
-    $("pqSum").innerHTML =
-      cell("들어온 플레이어", fmt(players), "1-1 깬 계정") +
-      cell("새 계정", fmt(all), WIN_NAME[v] + " 가입") +
-      cell("그중 떠남", fmt(gone), pct + "% · 남음 " + fmt(all - gone) + "명");
-    // 떠남 기준: 7일 · 3일 = 24시간, 오늘 = 12시간 (206단계 서버 quit_0d_h, 사용자 12-01 '떠남을 2시간으로 보면안될것같아
-    // 12시간이나 24시간이 더 정확할것같아'. 오늘 가입한 계정은 24시간이 안 돼서 24시간이면 아무도 떠남이 안 됨). 예전 서버는 2시간
-    $("quitNote").textContent = "새 계정이 지금 멈춘 곳 · 떠남 = " + (v === "0d" ? (d.quit_0d_h || 2) + "시간" : "24시간") + " 넘게 안 옴";
-    const shown = ZONE_KEYS.filter(([k]) => (q[k] || [])[0]);
-    if (!shown.length) { $("quits").innerHTML = '<div class="muted">아직 없어요.</div>'; return; }
-    const mx = Math.max(1, ...shown.map(([k]) => q[k][0]));
-    $("quits").innerHTML = '<div class="qbars">' + shown.map(([k, label]) => qbar(label, q[k][0], q[k][1] || 0, mx)).join("") + "</div>";
   }
 
   // 상품별 판매: 최근 24시간 · 7일 · 전체 (96단계 서버 products). 고른 칸은 이 기기에만 기억.
@@ -662,7 +623,9 @@ input[type=password], input[type=text] {
   });
 
   // 환불 (139단계 서버 refunds, 사용자 11-21 '무엇이 환불된건지 누가 언제 환불한건지'): 최근 10건.
-  // 회수 = 그 사람이 앱을 열 때 게임이 받은 것을 되가져감 (get_refunds → ack_refund). '회수 전' = 환불 뒤 아직 앱을 안 열었음
+  // 회수 = 그 사람이 앱을 열 때 게임이 받은 것을 되가져감 (shop_system.gd sync_refunds: get_refunds → revoke → ack_refund).
+  // 재화는 빼고 (이미 썼으면 마이너스) 켜 준 효과는 끔, 이미 받은 무기 · 펫 · 스킨은 그대로. 운영자가 할 일 없음.
+  // 12-03 (사용자 '회수전, 회수함은 무슨차이에 내가 뭘해야해?'): 딱지를 '앱 열면 회수' · '회수 끝' 으로, 지운 계정은 '계정 지움'
   const G_REASON = ["기타", "구매 후회", "못 받음", "불량", "실수로 구매", "사기", "본인 결제 부인", "카드사 지급 거절"];      // Google voidedReason 0~7
   const G_SOURCE = ["사용자가 요청", "개발자가 환불", "Google 이 처리"];                                                      // Google voidedSource 0~2
   function refundWhy(r) {
@@ -677,7 +640,8 @@ input[type=password], input[type=text] {
     $("refundCard").classList.toggle("hide", !Array.isArray(rf));
     if (!Array.isArray(rf)) return;
     $("refunds").innerHTML = rf.length ? rf.map((r) =>
-      '<div class="order"><div class="p"><div>' + esc(product(r.product)) + ' <span class="pill">' + (r.revoked ? "회수함" : "회수 전") + "</span></div>" +
+      '<div class="order"><div class="p"><div>' + esc(product(r.product)) + " " +
+        (r.revoked ? '<span class="pill good">회수 끝</span>' : who(r) ? '<span class="pill">앱 열면 회수</span>' : '<span class="pill">계정 지움</span>') + "</div>" +
       '<div class="muted w">' + esc(["환불 " + r.at, "산 때 " + r.bought].join(" · ")) + "</div>" +
       '<div class="muted w">' + esc([who(r) || "지운 계정", r.platform === "ios" ? "iOS" : "Android", country(r.country)].filter(Boolean).join(" · ")) + "</div>" +
       '<div class="muted w">' + esc(refundWhy(r)) + "</div></div><span>" + won(r.krw) + "</span></div>").join("")
@@ -748,31 +712,16 @@ input[type=password], input[type=text] {
     }).join("") : '<div class="muted">최근 7일 동안 새로 걸린 계정이 없어요.</div>';
   }
 
-  // 서버 상태 (139단계 서버 health, 사용자 11-21 '메모리 부하율이나 서버 상태나 … 부하를 오게하는건 안되니까').
-  // 60초 캐시 안에서 이미 있는 통계만 읽음. CPU · 메모리는 SQL 로 못 읽어서 Supabase 보고서 링크만
+  // CPU · 메모리는 SQL 로 못 읽어서 Supabase 보고서 링크만 (운영 점검 '서버 · DB' 자세히 안)
   const SUPA_REPORT = "https://supabase.com/dashboard/project/ptygspcyueotglxzulql/observability/database";
-  function drawHealth(h) {
-    $("healthCard").classList.toggle("hide", !h);
-    if (!h) return;
-    const has = (v) => v !== null && v !== undefined;
-    const ago = (s) => (s < 60 ? s + "초 전" : s < 3600 ? Math.floor(s / 60) + "분 전" : Math.floor(s / 3600) + "시간 전");
-    const kv = (k, v, bad) => '<div class="kv"><span>' + esc(k) + "</span><span" + (bad ? ' class="bad"' : "") + ">" + v + "</span></div>";
-    const mb = h.min_build || {};
-    $("health").innerHTML =
-      kv("게임 저장 받기", has(h.last_save_s) ? "마지막 " + esc(ago(h.last_save_s)) : "-", h.last_save_s > 1800) +
-      kv("점검 모드", h.maintenance ? "켜짐" : "꺼짐", !!h.maintenance) +
-      kv("DB 연결", fmt(h.conn) + " / " + fmt(h.conn_max) + " (일하는 중 " + fmt(h.conn_active) + ")", h.conn > h.conn_max * 0.8) +
-      kv("DB 크기", has(h.db_mb) ? "약 " + esc(h.db_mb) + " MB" : "-") +
-      kv("캐시 적중", has(h.cache_hit) ? esc(h.cache_hit) + "%" + (h.since ? " (" + esc(h.since) + "부터)" : "") : "-", has(h.cache_hit) && h.cache_hit < 99) +
-      kv("교착 (서로 막힘)", fmt(h.deadlocks) + "건", h.deadlocks > 0) +
-      kv("서버 켜진 지", fmt(h.up_days) + "일") +
-      kv("강제 업데이트 기준", "Android " + esc(has(mb.android) ? mb.android : "-") + " · iOS " + esc(has(mb.ios) ? mb.ios : "-")) +
-      kv("CPU · 메모리", '<a href="' + SUPA_REPORT + '" target="_blank" rel="noopener noreferrer">Supabase 보고서</a>');
-  }
 
   // 운영 점검 (220단계 서버 dash_ops, 사용자 12-02 '잘못된 부정검사로 동기리그, 주간리그보상들이 누락되거나 늦어지는 경우가 없어야 …
   // 매일 새벽 … 버그 파악, 밸런스체크, 꼭대기 확인, 성장속도 확인, 급증 확인, 보상획득량 체크 … 언제 쯤 DB를 스케일업'):
   // 밤 점검 (한국 04:10, 서버가 하루 한 번 적어 둔 것) + 리그 보상 미리 보기 (30분마다). 읽기만 하고 서버에서 새로 세지 않음.
+  // 12-03 (사용자 '운영점검쪽 보기 쉽게 좀 고쳐줘 내가 뭘 확인해야할지 모르겠어 … 맨 밑에 db정보는 이제 없어도되겠어'):
+  //   맨 위 = 할 일 (바로 · 볼 것, 줄마다 무엇이 문제인지와 할 일 한 줄) + [할 일 복사],
+  //   그 밑 = 분야마다 한 줄 (✓ 괜찮음 / ! 볼 것), 누르면 자세히. '참고' 는 할 일에 안 넣고 그 분야 자세히 안에만.
+  //   맨 밑 '서버 상태' 칸은 빼고 그 숫자 (게임 저장 · 점검 모드 · 강제 업데이트 기준) 는 '서버 · DB' 줄로.
   // 옛 서버 (220 전) 면 함수가 없어 칸을 숨김
   const URL_OPS = URL_RPC.replace("dash_stats", "dash_ops");
   const WHY = { jump: "첫 기록이 크게 뜀 (저장 이어받기)", young: "너무 빨리 오름", behind: "저장이 순위 기록보다 뒤", nosave: "저장 없음",
@@ -785,99 +734,222 @@ input[type=password], input[type=text] {
     const d = p2(x.getUTCMonth() + 1) + "-" + p2(x.getUTCDate());
     return dateOnly ? d : d + " " + p2(x.getUTCHours()) + ":" + p2(x.getUTCMinutes());
   }
+  const AREAS = [["league", "리그 보상"], ["pay", "결제 지급"], ["econ", "재화 · 급증"], ["growth", "가입 · 접속"], ["top", "꼭대기"], ["server", "서버 · DB"]];
+  const areaOf = (c) => (/^league/.test(c) ? "league" : /^(pay|refund|price)/.test(c) ? "pay" :
+    /^(gem|pull|stage_spike|economy|snap|flag)/.test(c) ? "econ" : /^(signup|active|pace|growth)/.test(c) ? "growth" : /^top/.test(c) ? "top" : "server");
+  // 밤 점검 경고 코드 → [제목 ({n} = 개수, 비면 서버 문장 그대로), 할 일, 단계를 바꿀 때만 'info' 등]
+  const ACT = {
+    league_mail_gap: ["", "결과 우편이 덜 갔을 수 있어요 → 바로 확인 요청"],
+    pay_missing: ["결제했는데 게임에 지급 기록이 없는 주문 {n}건", "상품을 못 받았을 수 있어요 → 확인 요청"],
+    refund_spike: ["하루 환불 {n}건", "아래 '환불' 칸에서 같은 상품 · 같은 사람이 몰렸는지 보기"],
+    price_missing: ["매출 표에 가격이 없는 상품 {n}개", "그 상품 매출이 0원으로 빠져요 → 가격표 추가 요청"],
+    gem_spike: ["우편 · 결제로 설명 안 되는 보석이 크게 는 계정 {n}명", "부정일 수 있어요 → 확인 요청"],
+    pull_spike: ["하루 뽑기가 1,500번 넘게 는 계정 {n}명", "부정일 수 있어요 → 확인 요청"],
+    stage_spike: ["하루 350 스테이지 넘게 오른 계정 {n}명", "결제 · 개척 덕이면 정상 · 할 일 없음"],
+    flag_buyer: ["결제한 계정에 새 깃발 {n}명", "아래 '자동 제한된 계정' 칸에서 잘못 걸렸는지 보기 → 이상하면 확인 요청"],
+    signup_spike: ["", "광고 · 소개 덕이면 좋은 일 · 할 일 없음", "info"],
+    active_drop: ["", "버그 · 서버 · 업데이트 문제일 수 있어요 → 확인 요청"],
+    pace_shift: ["", "밸런스 참고 · 할 일 없음"],
+    top_young: ["가입 7일 안 된 계정이 순위 위 10 안에 {n}명", "결제가 많으면 대개 정상 · 결제 없으면 확인 요청"],
+    top_why: ["", "할 일 없음 (지도 동상에서만 빠짐)"],
+    db_size: ["", "디스크를 늘릴 때예요 (비용 듦) → 결정 필요"],
+    db_conn: ["", "컴퓨팅을 한 단계 올릴 때예요 (비용 듦) → 결정 필요"],
+    db_busy: ["", "컴퓨팅을 한 단계 올릴 때예요 (비용 듦) → 결정 필요"],
+    slow_fn: ["", "확인 요청 (급하지 않음)"],
+    cron_failed: ["지난 하루 실패한 예약 작업 {n}번", "리그 마감 · 밤 점검이 멈출 수 있어요 → 바로 확인 요청"],
+    seq_scan: ["", "할 일 없음 (나중에 서버를 다듬을 때)"]
+  };
+  const SEV_PILL = { err: ["bad", "바로"], warn: ["warn", "볼 것"], info: ["", "참고"] };
+  let opsHealth = null;      // dash_stats 의 health (60초마다 새 값): 게임 저장 · 점검 모드 · DB 연결 · 강제 업데이트 기준
+  let opsCopyText = "";
   function drawOps(d) {
     $("opsCard").classList.toggle("hide", !d);
     if (!d) return;
-    const rep = d.report || null, lg = d.live || (rep && rep.league) || null;
+    const rep = d.report || null, lg = d.live || (rep && rep.league) || null, hl = opsHealth || {};
     const has = (v) => v !== null && v !== undefined;
-    const who = (r) => esc((r.name || "보안관") + " #" + r.tag);
+    const nt = (r) => (r.name || "보안관") + " #" + r.tag;
+    const who = (r) => esc(nt(r));
     const kv = (k, v, bad) => '<div class="kv"><span>' + esc(k) + "</span><span" + (bad ? ' class="bad"' : "") + ">" + v + "</span></div>";
-    const sec = (t, html) => (html ? '<div class="ops-sec"><h3>' + esc(t) + "</h3>" + html + "</div>" : "");
     const line = (t) => (t ? '<div class="muted w">' + t + "</div>" : "");
     const row = (head, pills, lines, right) => '<div class="order"><div class="p"><div class="w"><b>' + head + "</b>" + pills + "</div>" +
       lines.map(line).join("") + "</div>" + (right ? '<span class="fat">' + right + "</span>" : "") + "</div>";
     const whyText = (w) => (Array.isArray(w) && w.length ? w.map((k) => WHY[k] || k).join(" · ") : "-");
     const lname = (r) => (r.kind === "c" ? "동기 " + kstOf(r.period, true) : "주간 " + kstOf(r.period, true) + (r.band ? " · 구간 " + r.band : ""));
     const age = (h) => (!has(h) ? "" : h < 1 ? "가입 " + fmt(Math.max(1, Math.round(h * 60))) + "분" : h < 48 ? "가입 " + fmt(Math.round(h)) + "시간" : "가입 " + fmt(Math.floor(h / 24)) + "일");
+    const ago = (s) => (s < 60 ? fmt(s) + "초" : s < 3600 ? fmt(Math.floor(s / 60)) + "분" : fmt(Math.floor(s / 3600)) + "시간");
+    const agoAt = (s) => (s < 60 ? "방금" : ago(s) + " 전");
+    const hoursSince = (iso) => { const t = Date.parse(iso || ""); return isNaN(t) ? null : (Date.now() - t) / 3600e3; };
 
+    // ---- 할 일 모으기 ----
+    const items = [];
+    const add = (sev, area, title, act, list) => items.push({ sev: sev, area: area, title: title, act: act, who: (list || []).filter(Boolean) });
+    const p = (rep && rep.pay) || {}, sp = (rep && rep.spikes) || {}, tp = (rep && rep.top) || {}, db = (rep && rep.db) || {}, cr = db.cron || {};
+    if (lg) {
+      // 리그는 30분마다 새로 보는 미리 보기 (live) 로: 밤 점검의 같은 줄 (league_due · hold · risk · over · paid_out) 은 건너뜀
+      const pay = lg.mode !== "hold";
+      const due = lg.due || [], holds = lg.holds || [], risk = lg.risk || [], po = lg.paid_out || [];
+      if (due.length) add("err", "league", "마감 시각이 지났는데 안 닫힌 리그 " + fmt(due.length) + "개", "보상이 늦어지고 있어요 → 바로 확인 요청");
+      const stop = risk.filter((r) => r.over || r.hard || !pay), soft = risk.filter((r) => !(r.over || r.hard || !pay));
+      if (stop.length) add("warn", "league", "다음 마감에서 보상이 막힐 수상 자리 " + fmt(stop.length) + "개",
+        "진짜 플레이어면 보상을 못 받아요 → 마감 전에 확인 요청", stop.map((r) => nt(r) + " (" + lname(r) + " · 마감 " + kstOf(r.closes) + ")"));
+      if (holds.length) add("warn", "league", "마감 때 기록 확인에 걸린 수상 자리 " + fmt(holds.length) + "개",
+        holds.every((h) => h.mode === "pay") ? "보상은 이미 나갔어요 → 정상인지 확인 요청 (급하지 않음)" : "보상이 막힌 자리가 있어요 → 확인 요청",
+        holds.map((h) => nt(h) + " (" + lname(h) + ")"));
+      if (po.length) add("warn", "league", "결제한 계정이 깃발 때문에 동기 리그에서 빠짐 " + fmt(po.length) + "명",
+        "깃발이 잘못 걸렸으면 리그 보상도 못 받아요 → 확인 요청", po.map(nt));
+      if (soft.length) add("info", "league", "다음 마감에 기록 확인이 붙을 수상 자리 " + fmt(soft.length) + "개", "보상은 제때 나가요 · 할 일 없음",
+        soft.map((r) => nt(r) + " (" + lname(r) + ")"));
+      const lh = hoursSince(d.live_at);
+      if (d.live && lh !== null && lh > 1.25) add("err", "league", "리그 미리 보기가 " + fmt(Math.floor(lh)) + "시간째 멈춤", "리그 마감 예약 작업이 멈췄을 수 있어요 → 바로 확인 요청");
+    }
     const warns = (rep && rep.warn) || [];
-    const nErr = warns.filter((w) => w.sev === "err").length + (d.log_err_24h > 0 && !warns.some((w) => w.code === "ops_log_err") ? 1 : 0);
-    const nWarn = warns.filter((w) => w.sev === "warn").length;
+    for (const w of warns) {
+      const code = String(w.code || "");
+      if (lg && /^league_(due|hold|risk|over|paid_out)$/.test(code)) continue;
+      if (code === "ops_log_err" && has(d.log_err_24h)) continue;      // 아래에서 지금 숫자로
+      const a = ACT[code] || (/_failed$/.test(code) ? ["", "밤 점검 일부가 돌지 못했어요 → 확인 요청"] : null);
+      const sev = (a && a[2]) || (code === "db_busy" && w.sev === "info" ? "info" : w.sev) || "info";
+      const title = a && a[0] ? a[0].replace("{n}", fmt(w.n)) : (w.msg || code) + (has(w.n) && !/\d/.test(w.msg || "") ? " · " + fmt(w.n) : "");
+      const act = code === "db_busy" && sev === "info" ? "할 일 없음" :
+        a ? a[1] : sev === "err" ? "→ 바로 확인 요청" : sev === "warn" ? "→ 확인 요청" : "할 일 없음";
+      const spk = (list, f) => (list || []).filter((r) => !r.flagged).map((r) => nt(r) + (f ? " " + f(r) : ""));
+      const list = code === "pay_missing" ? (p.missing || []).map((m) => nt(m) + " · " + product(m.product) + " (" + kstOf(m.bought) + ")") :
+        code === "price_missing" ? (p.zero_price || []).map(product) :
+        code === "gem_spike" ? spk(sp.gems, (r) => "+" + fmt(Math.round(r.unexplained))) :
+        code === "pull_spike" ? spk(sp.pulls, (r) => "+" + fmt(r.d_pulls)) :
+        code === "stage_spike" ? spk(sp.stage, (r) => "+" + fmt(r.d_stage)) :
+        code === "top_young" ? (tp.young || []).map((r) => nt(r) + " (가입 " + r.age_d + "일 · 결제 " + fmt(r.buys) + "건)") :
+        code === "flag_buyer" ? (((rep.flags || {}).new_24h_buyers) || []).map((r) => "#" + r.tag + " (" + (r.reasons || []).join(", ") + ")") :
+        code === "cron_failed" ? (cr.failed || []).map((f) => kstOf(f.at) + " " + (f.msg || "")) : [];
+      add(sev, areaOf(code), title, act, list);
+    }
+    if (d.log_err_24h > 0) add("err", "server", "지난 하루 서버 기록에 오류 " + fmt(d.log_err_24h) + "건", "어디서 났는지 확인 요청",
+      ((rep && rep.log) || []).filter((l) => l.sev === "err").slice(0, 5).map((l) => kstOf(l.at) + " " + l.kind + " · " + l.msg));
+    if (has(hl.last_save_s) && hl.last_save_s > 1800) add("err", "server", "게임 저장이 " + ago(hl.last_save_s) + "째 안 들어와요", "서버나 앱 문제일 수 있어요 → 바로 확인 요청");
+    if (hl.maintenance) add("warn", "server", "점검 모드가 켜져 있어요", "일부러 켠 게 아니면 → 바로 끄기 요청");
+    const rh = hoursSince(d.report_at);
+    if (rep && rh !== null && rh > 28) add("warn", "server", "밤 점검이 어젯밤 돌지 않았어요 (마지막 " + kstOf(d.report_at) + ")", "예약 작업이 멈췄을 수 있어요 → 확인 요청");
+    const rank = { err: 0, warn: 1, info: 2 }, aIdx = (a) => AREAS.findIndex((x) => x[0] === a);
+    items.sort((x, y) => rank[x.sev] - rank[y.sev] || aIdx(x.area) - aIdx(y.area));
+
+    // ---- 맨 위: 딱지 · 할 일 ----
+    const todo = items.filter((i) => i.sev !== "info");
+    const nErr = todo.filter((i) => i.sev === "err").length, nWarn = todo.length - nErr;
     const pill = $("opsPill");
     pill.className = "pill " + (nErr ? "bad" : nWarn ? "warn" : "good");
-    pill.textContent = nErr ? "오류 " + fmt(nErr) + "건" : nWarn ? "볼 것 " + fmt(nWarn) + "건" : "이상 없음";
-    $("opsNote").textContent = (rep ? "밤 점검 " + kstOf(d.report_at) : "밤 점검 기록이 아직 없어요 (다음 새벽 4시 10분)") +
-      (d.live_at ? " · 리그 미리 보기 " + kstOf(d.live_at) + " (30분마다)" : "");
-    $("opsWarn").innerHTML = warns.map((w) => '<div class="ops-w"><span class="pill ' + (w.sev === "err" ? "bad" : w.sev === "warn" ? "warn" : "") + '">' +
-      (w.sev === "err" ? "오류" : w.sev === "warn" ? "볼 것" : "참고") + "</span><span>" + esc(w.msg || w.code) + (has(w.n) ? " · " + esc(fmt(w.n)) : "") + "</span></div>").join("");
+    pill.textContent = nErr ? "바로 확인 " + fmt(nErr) : nWarn ? "볼 것 " + fmt(nWarn) : "이상 없음";
+    $("opsNote").textContent = (rep ? "밤 점검 " + kstOf(d.report_at) : "밤 점검 기록이 아직 없어요 (새벽 4시 10분)") +
+      (d.live_at ? " · 리그는 30분마다 (" + kstOf(d.live_at).slice(6) + ")" : "");
+    const whoLine = (list) => (list.length ? '<div class="who">' + esc(list.slice(0, 4).join(" · ") + (list.length > 4 ? " 외 " + fmt(list.length - 4) : "")) + "</div>" : "");
+    $("opsTodo").innerHTML = todo.length ? todo.map((i) => '<div class="todo"><span class="pill ' + SEV_PILL[i.sev][0] + '">' + SEV_PILL[i.sev][1] + "</span><div><b>" +
+      esc(i.title) + '</b><div class="act">' + esc(i.act) + "</div>" + whoLine(i.who) + "</div></div>").join("")
+      : '<div class="todo-none"><span class="ic ok">✓</span>지금 할 일 없어요</div>';
+    opsCopyText = todo.length ? ["운영 점검 (" + $("opsNote").textContent + ")"].concat(todo.map((i) =>
+      "[" + SEV_PILL[i.sev][1] + "] " + i.title + " — " + i.act + (i.who.length ? "\n  대상: " + i.who.join(" · ") : ""))).join("\n") : "";
+    $("opsCopyRow").classList.toggle("hide", !todo.length);
+    $("opsCopied").textContent = "";
 
-    let html = "";
+    // ---- 분야마다 한 줄 + 자세히 ----
+    const body = {}, status = {};
     if (lg) {
-      const pay = lg.mode !== "hold";
-      let s = kv("의심 신호가 있는 수상 자리", pay ? "보상은 제때 · 확인 줄만 남김" : "보류 뒤 확인") +
-        kv("마감 시각이 지났는데 안 닫힌 기간", fmt((lg.due || []).length) + "개", (lg.due || []).length > 0);
-      s += (lg.days || []).map((x) => kv("동기 " + kstOf(x.day, true) + " (" + fmt(x.n) + "명)", "마감 " + kstOf(x.closes) + " · 수상 자리 " + fmt(x.seats))).join("");
-      s += (lg.risk || []).map((r) => row(esc(lname(r)) + " · " + (SEAT[r.seat] || r.seat) + " 자리 · " + who(r),
-        r.over ? '<span class="pill bad">한도 넘음 · 빠짐</span>' : r.hard ? '<span class="pill bad">마감 때 빠짐</span>' :
-          pay ? '<span class="pill warn">보상 나감 · 확인 필요</span>' : '<span class="pill bad">보류 예정</span>',
+      const pay = lg.mode !== "hold", days = lg.days || [];
+      const next = days.map((x) => x.closes).filter(Boolean).sort()[0];
+      status.league = next ? "다음 마감 " + kstOf(next) : "열린 리그 없음";
+      let s = kv("의심 신호가 있어도", pay ? "보상은 제때 · 확인 줄만 남김" : "보상 보류 뒤 확인");
+      s += days.map((x) => kv("동기 " + kstOf(x.day, true) + " (" + fmt(x.n) + "명)", "마감 " + kstOf(x.closes) + " · 상 " + fmt(x.seats) + "자리")).join("");
+      s += (lg.risk || []).map((r) => row(esc(lname(r)) + " · " + (SEAT[r.seat] || r.seat) + " · " + who(r),
+        r.over ? ' <span class="pill bad">한도 넘음 · 빠짐</span>' : r.hard ? ' <span class="pill bad">마감 때 빠짐</span>' :
+          pay ? ' <span class="pill">보상 나감 · 확인 줄</span>' : ' <span class="pill bad">보류 예정</span>',
         [r.over ? "" : "이유: " + esc(whyText(r.why)),
           [(r.kind === "c" ? "기록 " + esc(stageName(r.score)) : "오른 양 +" + fmt(r.score)), r.buys > 0 ? "결제 " + fmt(r.buys) + "건" : "결제 없음",
             age(r.age_h), has(r.rev) ? "저장 " + fmt(r.rev) + "번" : ""].filter(Boolean).join(" · ")],
         "마감 " + esc(kstOf(r.closes)))).join("");
       s += (lg.holds || []).map((h) => row("마감한 " + esc(lname(h)) + " · " + (SEAT[h.seat] || h.seat) + " · " + who(h),
-        h.mode === "pay" ? '<span class="pill warn">보상 나감 · 확인 남음</span>' : h.mode === "hold" ? '<span class="pill bad">보류 중</span>' : '<span class="pill bad">빠짐</span>',
+        h.mode === "pay" ? ' <span class="pill warn">보상 나감 · 확인 남음</span>' : h.mode === "hold" ? ' <span class="pill bad">보류 중</span>' : ' <span class="pill bad">빠짐</span>',
         ["이유: " + esc(whyText(h.why)), h.buys > 0 ? "결제 " + fmt(h.buys) + "건" : "결제 없음"], esc(kstOf(h.at)))).join("");
-      s += (lg.paid_out || []).map((p) => row("동기 " + esc(kstOf(p.day, true)) + " · 판에서 빠진 결제 계정 · " + who(p), '<span class="pill bad">확인 필요</span>',
-        ["깃발: " + esc((p.flags || []).join(" · ") || (p.excluded ? "순위 제외" : "숨김")) + " · " + esc(stageName(p.stage)) + " · 결제 " + fmt(p.buys) + "건"])).join("");
-      s += ((rep && rep.league && rep.league.closed) || []).map((c) => kv((c.kind === "c" ? "동기 " : "주간 ") + kstOf(c.period, true) + " 마감",
-        kstOf(c.at) + " · " + (c.kind === "c" ? "순위 " + fmt(c.rows) + "명 · " : "") + "수상 " + fmt(c.awards) + " · 우편 " + fmt(c.mails) + "통" +
+      s += (lg.paid_out || []).map((x) => row("동기 " + esc(kstOf(x.day, true)) + " · 판에서 빠진 결제 계정 · " + who(x), ' <span class="pill bad">확인 필요</span>',
+        ["깃발: " + esc((x.flags || []).join(" · ") || (x.excluded ? "순위 제외" : "숨김")) + " · " + esc(stageName(x.stage)) + " · 결제 " + fmt(x.buys) + "건"])).join("");
+      s += ((rep && rep.league && rep.league.closed) || []).map((c) => kv((c.kind === "c" ? "동기 " : "주간 ") + kstOf(c.period, true) + " 마감 (" + kstOf(c.at) + ")",
+        (c.kind === "c" ? "순위 " + fmt(c.rows) + "명 · " : "") + "상 " + fmt(c.awards) + " · 우편 " + fmt(c.mails) + "통" +
         (c.holds ? " · 확인 줄 " + fmt(c.holds) : ""), c.kind === "c" ? c.rows !== c.mails : c.awards !== c.mails)).join("");
-      html += sec("리그 보상", s);
+      body.league = s;
     }
     if (rep) {
-      const p = rep.pay || {}, e = rep.economy || {}, sp = rep.spikes || {}, h = e.held || {};
+      const e = rep.economy || {}, h = e.held || {};
       // 확인함 = 운영자가 '봤음' 한 주문 (admin_ops_ack): 지급 기록은 없지만 이미 처리가 끝난 것이라 목록에서는 빠짐
       const acked = (p.orders_72h || 0) - (p.granted || 0) - (p.pending || 0) - (p.missing || []).length;
-      let s = kv("최근 3일 결제 → 저장에 지급 기록", fmt(p.granted) + " / " + fmt(p.orders_72h) + "건" + (p.pending ? " (아직 저장 전 " + fmt(p.pending) + ")" : "") +
-        (acked > 0 ? " (확인함 " + fmt(acked) + ")" : ""), (p.missing || []).length > 0) +
-        kv("하루 결제 · 환불", fmt(p.orders_24h) + "건 · " + won(p.krw_24h) + " · 환불 " + fmt(p.refunds_24h) + "건", p.refunds_24h >= 3);
-      s += (p.missing || []).map((m) => row(who(m) + " · " + esc(product(m.product)), '<span class="pill bad">지급 기록 없음</span>',
-        ["결제 " + esc(kstOf(m.bought)) + " · 마지막 저장 " + esc(kstOf(m.save_at)) + " · " + esc(m.platform || "")])).join("");
-      if (e.mail_24h) s += kv("하루 받은 우편 보석 (앞 7일 하루 평균)", fmt(e.mail_24h.gems) + " (" + fmt((e.mail_7d_avg || {}).gems) + ")") +
-        kv("가진 보석: 가운데 · 위 10% · 위 1% · 최대", [h.gems_p50, h.gems_p90, h.gems_p99, h.gems_max].map((v) => (has(v) ? fmt(Math.round(v)) : "-")).join(" · "));
-      const spk = (list, label, f) => (list || []).map((r) => row(who(r) + " · " + label + " " + f(r), r.flagged ? '<span class="pill">이미 제한됨</span>' : '<span class="pill warn">살펴보기</span>',
-        [(r.orders > 0 ? "결제 " + fmt(r.orders) + "건" : "결제 없음") + " · 하루 플레이 " + esc(r.play_h) + "시간"])).join("");
-      s += spk(sp.gems, "설명 안 되는 보석", (r) => "+" + fmt(Math.round(r.unexplained)) + " (우편 " + fmt(r.mail_gems) + ")") +
-        spk(sp.pulls, "하루 뽑기", (r) => "+" + fmt(r.d_pulls)) + spk(sp.stage, "하루 스테이지", (r) => "+" + fmt(r.d_stage) + " → " + esc(stageName(r.stage)));
-      html += sec("결제 · 재화 · 급증", s);
+      status.pay = (p.missing || []).length ? "지급 기록 없음 " + fmt(p.missing.length) + "건" : "최근 3일 결제 " + fmt(p.orders_72h) + "건 모두 지급";
+      body.pay = kv("최근 3일 결제 → 게임에 지급됨", fmt(p.granted) + " / " + fmt(p.orders_72h) + "건" + (p.pending ? " (아직 저장 전 " + fmt(p.pending) + ")" : "") +
+          (acked > 0 ? " (이미 처리 " + fmt(acked) + ")" : ""), (p.missing || []).length > 0) +
+        kv("지난 24시간 결제 · 환불", fmt(p.orders_24h) + "건 · " + won(p.krw_24h) + " · 환불 " + fmt(p.refunds_24h) + "건", p.refunds_24h >= 3) +
+        (p.missing || []).map((m) => row(who(m) + " · " + esc(product(m.product)), ' <span class="pill bad">지급 기록 없음</span>',
+          ["결제 " + esc(kstOf(m.bought)) + " · 마지막 저장 " + esc(kstOf(m.save_at)) + " · " + esc(m.platform || "")])).join("");
 
-      const g = rep.growth || {}, tp = rep.top || {}, last = (g.days || [])[(g.days || []).length - 1] || {};
-      s = kv("어제 (" + kstOf(last.d, true) + ") 가입 · 접속 · 최고 동시", fmt(last.new) + " · " + (has(last.active) ? fmt(last.active) : "-") + " · " + (has(last.peak) ? fmt(last.peak) : "-"));
+      const nSpk = ["gems", "pulls", "stage"].reduce((a, k) => a + (sp[k] || []).filter((r) => !r.flagged).length, 0);
+      status.econ = nSpk ? "살펴볼 계정 " + fmt(nSpk) + "명" : "갑자기 는 계정 없음";
+      const spk = (list, label, f) => (list || []).map((r) => row(who(r) + " · " + label + " " + f(r), r.flagged ? ' <span class="pill">이미 제한됨</span>' : ' <span class="pill warn">살펴보기</span>',
+        [(r.orders > 0 ? "결제 " + fmt(r.orders) + "건" : "결제 없음") + " · 하루 플레이 " + esc(r.play_h) + "시간"])).join("");
+      body.econ = (e.mail_24h ? kv("하루 받은 우편 보석 (평소 하루)", fmt(e.mail_24h.gems) + " (" + fmt((e.mail_7d_avg || {}).gems) + ")") : "") +
+        (e.held ? kv("가진 보석: 보통 · 위 10% · 위 1% · 최대", [h.gems_p50, h.gems_p90, h.gems_p99, h.gems_max].map((v) => (has(v) ? fmt(Math.round(v)) : "-")).join(" · ")) : "") +
+        (rep.flags ? kv("제한 중인 계정 (지난 하루 새로)", fmt(rep.flags.open) + " (" + fmt(rep.flags.new_24h) + ")") : "") +
+        spk(sp.gems, "설명 안 되는 보석", (r) => "+" + fmt(Math.round(r.unexplained)) + " (우편 " + fmt(r.mail_gems) + ")") +
+        spk(sp.pulls, "하루 뽑기", (r) => "+" + fmt(r.d_pulls)) + spk(sp.stage, "하루 스테이지", (r) => "+" + fmt(r.d_stage) + " → " + esc(stageName(r.stage)));
+
+      const g = rep.growth || {}, last = (g.days || [])[(g.days || []).length - 1] || {};
+      status.growth = "어제 가입 " + fmt(last.new) + " · 접속 " + (has(last.active) ? fmt(last.active) : "-");
+      let s = kv("어제 (" + kstOf(last.d, true) + ") 가입 · 접속 · 최고 동시", fmt(last.new) + " · " + (has(last.active) ? fmt(last.active) : "-") + " · " + (has(last.peak) ? fmt(last.peak) : "-"));
       [1, 2].forEach((t) => {
         const a = (g.pace || []).find((x) => x.tier === t && x.w === "new"), b = (g.pace || []).find((x) => x.tier === t && x.w === "old");
-        // 같은 조건끼리: 가입 뒤 하루 안에 닿은 비율 · 닿은 계정의 가운데 시간 (닿은 계정 수)
-        const one = (x) => (!x ? "-" : (has(x.share) ? esc(x.share) + "% · " : "") + (has(x.p50) ? fmt(x.p50) + "분" : "-") + (has(x.reached) ? " (" + fmt(x.reached) + "명)" : ""));
-        if (a || b) s += kv("가입 뒤 하루 안에 " + t * 100 + " 스테이지 (닿은 비율 · 가운데 시간): 앞 7일 가입 → 최근 3일 가입", one(b) + " → " + one(a));
+        // 같은 조건끼리: 가입 뒤 하루 안에 닿은 비율 (닿은 계정의 가운데 시간)
+        const one = (x) => (!x ? "-" : (has(x.share) ? esc(x.share) + "%" : "-") + (has(x.p50) ? " (" + fmt(Math.round(x.p50)) + "분)" : ""));
+        if (a || b) s += kv("가입 하루 안에 " + t * 100 + " 스테이지 닿음: 그 앞 주 → 최근 3일 가입", one(b) + " → " + one(a));
       });
-      s += (tp.stage || []).map((r) => kv(r.rank + "위 " + (r.name || "보안관") + " #" + r.tag, esc(stageName(r.score)) +
-        (has(r.d1) ? " · 하루 +" + fmt(r.d1) : "") + (has(r.d7) ? " · 7일 +" + fmt(r.d7) : "") + " · 결제 " + fmt(r.buys) + " · " + fmt(Math.floor(r.age_d)) + "일" +
-        ((r.why || []).length ? " · " + esc(whyText(r.why)) : ""), (r.why || []).length > 0)).join("");
-      s += (tp.young || []).map((r) => row(who(r) + " · " + (r.board === "power" ? "전투력" : "스테이지") + " " + r.rank + "위", '<span class="pill warn">가입 7일 안</span>',
-        ["가입 " + esc(r.age_d) + "일 · 결제 " + fmt(r.buys) + "건"])).join("");
-      html += sec("성장 속도 · 꼭대기", s);
+      body.growth = s;
 
-      const db = rep.db || {}, cr = db.cron || {};
-      s = kv("DB 크기 (디스크 8 GB)", has(db.db_mb) ? fmt(db.db_mb) + " MB" : "-", db.db_mb > 4000) +
-        kv("지난 하루 쿼리 시간 (한 코어 기준)", has(db.busy_pct) ? esc(db.busy_pct) + "%" : "내일부터 (어제 값과 견줌)", db.busy_pct > 25) +
-        kv("DB 연결", fmt(db.conn) + " / " + fmt(db.conn_max), db.conn > db.conn_max * 0.75) +
-        kv("예약 작업", (cr.jobs || []).map((j) => esc(j.name)).join(" · ") || "-") +
-        kv("지난 하루 예약 작업 실행 · 실패", fmt(cr.runs_24h) + " · " + fmt(cr.failed_24h), cr.failed_24h > 0);
-      s += (db.fn_24h || []).slice(0, 6).map((f) => kv(f.fn, fmt(f.calls) + "번 · 평균 " + esc(f.mean) + "ms · 합 " + fmt(Math.round(f.ms / 1000)) + "초", f.mean > 150 && f.calls > 200)).join("");
-      s += (db.seq_24h || []).map((t) => kv("순차 읽기 많은 표 " + t.t, fmt(Math.round(t.rows / 1e6)) + "백만 줄 / 하루")).join("");
-      html += sec("DB · 예약 작업", s);
+      const st = tp.stage || [], t1 = st[0];
+      status.top = t1 ? "1위 " + nt(t1) + " " + stageName(t1.score) : "-";
+      body.top = st.map((r) => kv(r.rank + "위 " + nt(r), esc(stageName(r.score)) +
+        (has(r.d1) ? " · 하루 +" + fmt(r.d1) : "") + " · 결제 " + fmt(r.buys) + " · 가입 " + fmt(Math.floor(r.age_d)) + "일" +
+        ((r.why || []).length ? " · " + esc(whyText(r.why)) : ""), (r.why || []).length > 0)).join("") +
+        (tp.young || []).map((r) => row(who(r) + " · " + (r.board === "power" ? "전투력" : "스테이지") + " " + r.rank + "위", ' <span class="pill warn">가입 7일 안</span>',
+          ["가입 " + esc(r.age_d) + "일 · 결제 " + fmt(r.buys) + "건"])).join("");
     }
-    $("opsBody").innerHTML = html;
+    // 서버 · DB: 게임 저장 · 점검 모드 · 연결은 dash_stats (60초마다), 크기 · 쿼리 시간 · 예약 작업은 밤 점검
+    const mb = hl.min_build || {}, dbMb = has(db.db_mb) ? db.db_mb : hl.db_mb, conn = has(hl.conn) ? hl.conn : db.conn, connMax = hl.conn_max || db.conn_max;
+    status.server = [has(dbMb) ? "DB " + fmt(Math.round(dbMb)) + " MB / 8 GB" : "", has(hl.last_save_s) ? "저장 " + agoAt(hl.last_save_s) : ""].filter(Boolean).join(" · ") || "-";
+    body.server =
+      (has(hl.last_save_s) ? kv("게임 저장 받기", "마지막 " + esc(agoAt(hl.last_save_s)), hl.last_save_s > 1800) : "") +
+      (has(hl.maintenance) ? kv("점검 모드", hl.maintenance ? "켜짐" : "꺼짐", !!hl.maintenance) : "") +
+      (has(dbMb) ? kv("DB 크기 (디스크 8 GB)", fmt(Math.round(dbMb)) + " MB", dbMb > 4000) : "") +
+      (has(conn) ? kv("DB 연결 (한도)", fmt(conn) + " / " + fmt(connMax), conn > connMax * 0.75) : "") +
+      (rep ? kv("지난 하루 서버 일한 시간 (한 코어 기준)", has(db.busy_pct) ? esc(db.busy_pct) + "% (25% 넘으면 키울 때)" : "-", db.busy_pct > 25) : "") +
+      (rep ? kv("지난 하루 예약 작업 실행 · 실패", fmt(cr.runs_24h) + " · " + fmt(cr.failed_24h), cr.failed_24h > 0) : "") +
+      (has(mb.android) || has(mb.ios) ? kv("강제 업데이트 기준", "Android " + esc(has(mb.android) ? mb.android : "-") + " · iOS " + esc(has(mb.ios) ? mb.ios : "-")) : "") +
+      kv("CPU · 메모리", '<a href="' + SUPA_REPORT + '" target="_blank" rel="noopener noreferrer">Supabase 보고서</a>');
+
+    const wasOpen = new Set([...$("opsAreas").querySelectorAll("details[open]")].map((x) => x.dataset.a));
+    $("opsAreas").innerHTML = AREAS.filter(([a]) => body[a] || status[a]).map(([a, name]) => {
+      const mine = items.filter((i) => i.area === a);
+      const lv = mine.some((i) => i.sev === "err") ? "bad" : mine.some((i) => i.sev === "warn") ? "warn" : "ok";
+      const notes = mine.filter((i) => i.sev === "info").map((i) => '<div class="ops-w"><span class="pill">참고</span><span>' + esc(i.title) +
+        ' <span class="act">— ' + esc(i.act) + "</span></span></div>").join("");
+      return '<details class="area" data-a="' + a + '"' + (wasOpen.has(a) ? " open" : "") + '><summary><span class="ic ' + lv + '">' + (lv === "ok" ? "✓" : "!") +
+        '</span><span class="nm">' + esc(name) + '</span><span class="st">' + esc(status[a] || "") + '</span><span class="chev"></span></summary>' +
+        '<div class="area-body">' + notes + (body[a] || "") + "</div></details>";
+    }).join("");
   }
+  $("opsCopy").addEventListener("click", async () => {
+    if (!opsCopyText) return;
+    let ok = false;
+    try { await navigator.clipboard.writeText(opsCopyText); ok = true; } catch (e) {
+      try {      // 옛 브라우저: 숨긴 글상자로
+        const ta = document.createElement("textarea");
+        ta.value = opsCopyText; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove();
+      } catch (err) {}
+    }
+    $("opsCopied").textContent = ok ? "복사했어요" : "복사가 안 돼요";
+  });
   async function loadOps(key, tok) {
     try {
       const r = await fetch(URL_OPS, {
@@ -1055,11 +1127,10 @@ input[type=password], input[type=text] {
     drawChart(days);
     lastData = d;
     drawStages();
-    drawQuit();
     drawProducts();
     drawRefunds(d.refunds, who);
     drawFlags(d.flags);
-    drawHealth(d.health);
+    opsHealth = d.health || null;      // 운영 점검 '서버 · DB' 줄 (맨 밑 '서버 상태' 칸은 12-03 에 뺌)
     const os = d.recent_orders || [];
     $("orders").innerHTML = os.length ? os.map((o) =>
       '<div class="order"><div class="p"><div>' + esc(product(o.product)) + (o.refunded ? " · 환불" : "") + '</div><div class="muted">' +
