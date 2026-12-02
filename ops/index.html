@@ -824,8 +824,10 @@ input[type=password], input[type=text] {
     }
     if (rep) {
       const p = rep.pay || {}, e = rep.economy || {}, sp = rep.spikes || {}, h = e.held || {};
-      let s = kv("최근 3일 결제 → 저장에 지급 기록", fmt(p.granted) + " / " + fmt(p.orders_72h) + "건" + (p.pending ? " (아직 저장 전 " + fmt(p.pending) + ")" : ""),
-        (p.missing || []).length > 0) +
+      // 확인함 = 운영자가 '봤음' 한 주문 (admin_ops_ack): 지급 기록은 없지만 이미 처리가 끝난 것이라 목록에서는 빠짐
+      const acked = (p.orders_72h || 0) - (p.granted || 0) - (p.pending || 0) - (p.missing || []).length;
+      let s = kv("최근 3일 결제 → 저장에 지급 기록", fmt(p.granted) + " / " + fmt(p.orders_72h) + "건" + (p.pending ? " (아직 저장 전 " + fmt(p.pending) + ")" : "") +
+        (acked > 0 ? " (확인함 " + fmt(acked) + ")" : ""), (p.missing || []).length > 0) +
         kv("하루 결제 · 환불", fmt(p.orders_24h) + "건 · " + won(p.krw_24h) + " · 환불 " + fmt(p.refunds_24h) + "건", p.refunds_24h >= 3);
       s += (p.missing || []).map((m) => row(who(m) + " · " + esc(product(m.product)), '<span class="pill bad">지급 기록 없음</span>',
         ["결제 " + esc(kstOf(m.bought)) + " · 마지막 저장 " + esc(kstOf(m.save_at)) + " · " + esc(m.platform || "")])).join("");
@@ -841,7 +843,9 @@ input[type=password], input[type=text] {
       s = kv("어제 (" + kstOf(last.d, true) + ") 가입 · 접속 · 최고 동시", fmt(last.new) + " · " + (has(last.active) ? fmt(last.active) : "-") + " · " + (has(last.peak) ? fmt(last.peak) : "-"));
       [1, 2].forEach((t) => {
         const a = (g.pace || []).find((x) => x.tier === t && x.w === "new"), b = (g.pace || []).find((x) => x.tier === t && x.w === "old");
-        if (a || b) s += kv(t * 100 + " 스테이지까지 (가운데 값): 최근 3일 가입 · 그 앞 7일", (a ? fmt(a.p50) + "분 (" + fmt(a.n) + "명)" : "-") + " · " + (b ? fmt(b.p50) + "분 (" + fmt(b.n) + "명)" : "-"));
+        // 같은 조건끼리: 가입 뒤 하루 안에 닿은 비율 · 닿은 계정의 가운데 시간 (닿은 계정 수)
+        const one = (x) => (!x ? "-" : (has(x.share) ? esc(x.share) + "% · " : "") + (has(x.p50) ? fmt(x.p50) + "분" : "-") + (has(x.reached) ? " (" + fmt(x.reached) + "명)" : ""));
+        if (a || b) s += kv("가입 뒤 하루 안에 " + t * 100 + " 스테이지 (닿은 비율 · 가운데 시간): 앞 7일 가입 → 최근 3일 가입", one(b) + " → " + one(a));
       });
       s += (tp.stage || []).map((r) => kv(r.rank + "위 " + (r.name || "보안관") + " #" + r.tag, esc(stageName(r.score)) +
         (has(r.d1) ? " · 하루 +" + fmt(r.d1) : "") + (has(r.d7) ? " · 7일 +" + fmt(r.d7) : "") + " · 결제 " + fmt(r.buys) + " · " + fmt(Math.floor(r.age_d)) + "일" +
