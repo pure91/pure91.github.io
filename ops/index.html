@@ -104,6 +104,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .tile.wide { grid-column: 1 / -1; }      /* 실제 사용자: 줄 하나를 다 씀 (지금 접속 · 최근 3일도 이 칸 아래 줄로, 11-18) */
 @media (min-width: 620px) { #tiles { grid-template-columns: repeat(4, 1fr); } }      /* 남은 네 칸은 한 줄 (휴대폰은 2 × 2) */
 .tiles.four .v { font-size: 22px; }
+/* 지난 달 · 이번 달 매출 (228단계, 12-03): 위 매출 네 칸 바로 밑 한 줄 두 칸. 글자 크기 · 줄 사이를 위 칸과 맞춤 */
+#revm { margin-top: -2px; }
+#revm .v { font-size: 22px; }
+@media (max-width: 619px) { #revm .rg { display: block; } }      /* 휴대폰: 날짜는 늘 둘째 줄 → 두 칸 숫자 높이가 같음 */
 @media (min-width: 620px) {
   .tiles.four { grid-template-columns: repeat(4, 1fr); }
   .tiles.two { grid-template-columns: repeat(2, 1fr); }
@@ -250,6 +254,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     <div class="card hero-card" id="hero"></div>
     <div class="tiles" id="tiles"></div>
     <div class="tiles four" id="rev"></div>
+    <div class="tiles two hide" id="revm"></div>
 
     <div class="card hide" id="opsCard">
       <div class="card-h">
@@ -1124,6 +1129,27 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       tile("오늘 매출", won(today.krw), paid(today.orders), "hl") +
       tile("최근 7일 매출", won(sum(last7, "krw")), paid(sum(last7, "orders"))) +
       tile("누적 매출 (" + FIRST_SALE + " ~)", won(d.krw_total), paid(d.orders_total) + (has(d.refunds_total) ? " · 환불 " + fmt(d.refunds_total) + "건" : ""), "hl");
+    // 지난 달 · 이번 달 매출 (228단계 서버 months, 사용자 12-03 '11월 매출(11.08 ~ 11.30) 얼만지 / 12월 매출(12.01 ~ 현재) 얼만지'):
+    // 한국 시간 달, 누적과 같은 기준 (테스트 · 환불 뺌), 환불 = 그 달에 산 것 중 환불된 수. 첫 매출 달은 첫 매출 날부터.
+    // 1월이 되면 저절로 12월 · 1월. 서버가 아직 months 를 안 주면 줄을 숨김
+    const months = Array.isArray(d.months) ? d.months : null;
+    $("revm").classList.toggle("hide", !months);
+    if (months) {
+      const kst = new Date(Date.now() + 9 * 3600e3);
+      const ym = (y, m) => y + "-" + String(m).padStart(2, "0");
+      const y = kst.getUTCFullYear(), m = kst.getUTCMonth() + 1;
+      const cur = ym(y, m), prev = m === 1 ? ym(y - 1, 12) : ym(y, m - 1);
+      const firstM = "20" + FIRST_SALE.slice(0, 5).replace(".", "-");      // "26.11.08" → "2026-11"
+      const mTile = (key, isCur) => {
+        const r = months.find((o) => o.m === key) || {};
+        const mm = key.slice(5), end = new Date(Date.UTC(+key.slice(0, 4), +mm, 0)).getUTCDate();
+        const from = mm + "." + (key === firstM ? FIRST_SALE.slice(6) : "01");
+        const rg = "(" + from + " ~" + (isCur ? "" : " " + mm + "." + end) + ")";
+        return '<div class="tile"><div class="k">' + esc(Number(mm) + "월 매출") + ' <span class="rg">' + esc(rg) + '</span></div>' +
+          '<div class="v">' + esc(won(r.krw)) + '</div><div class="n">' + esc(paid(r.orders) + (r.refunds ? " · 환불 " + fmt(r.refunds) + "건" : "")) + "</div></div>";
+      };
+      $("revm").innerHTML = (prev >= firstM ? mTile(prev, false) : "") + mTile(cur, true);
+    }
     drawChart(days);
     lastData = d;
     drawStages();
