@@ -139,7 +139,6 @@ td.zero { color: var(--text-3); }
 .order > span { white-space: nowrap; flex-shrink: 0; }
 .order.rv b { color: var(--bad); }
 .order .p .pill { margin-left: 4px; }
-.flag-foot { margin-top: 8px; line-height: 1.5; }
 .muted { color: var(--text-3); font-size: 12px; }
 .err { color: var(--bad); font-size: 14px; margin: 8px 0 0; }
 input[type=password], input[type=text] {
@@ -149,6 +148,22 @@ input[type=password], input[type=text] {
 .notes { color: var(--text-3); font-size: 12px; line-height: 1.6; margin-top: 18px; }
 .notes p { margin: 4px 0; }
 .hide { display: none; }
+.ret-avg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 118px; margin: 10px 0 12px; }
+.ret-avg .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.ret-avg .pc { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+.ret-avg .bar { width: 100%; max-width: 46px; background: var(--accent); border-radius: 5px 5px 2px 2px; min-height: 2px; }
+.ret-avg .dl { font-size: 11px; color: var(--text-3); margin-top: 4px; white-space: nowrap; }
+.ret-wrap { overflow-x: auto; }
+.ret-tbl { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.ret-tbl th { font-size: 11px; font-weight: 500; color: var(--text-3); padding: 2px 0; text-align: center; }
+.ret-tbl th:first-child, .ret-tbl td:first-child { width: 42px; text-align: left; }
+.ret-tbl th:nth-child(2), .ret-tbl td:nth-child(2) { width: 36px; text-align: right; padding-right: 4px; }
+.ret-tbl td { font-size: 12px; text-align: center; padding: 5px 0; border-radius: 4px; }
+.ret-tbl td.c { color: var(--text); }
+.ret-tbl td.na { color: var(--text-3); }
+.ret-tbl td:first-child, .ret-tbl td:nth-child(2) { color: var(--text-2); }
+.ret-foot { margin-top: 8px; line-height: 1.5; }
+@media (max-width: 420px) { .ret-tbl td { font-size: 11px; } .ret-avg .pc { font-size: 12px; } }
 .ptbl th, .ptbl td { padding: 6px 3px; }
 .ptbl th { white-space: normal; word-break: keep-all; vertical-align: bottom; }
 .ptbl td:first-child { white-space: normal; word-break: keep-all; min-width: 112px; }
@@ -273,6 +288,19 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
     </div>
 
+    <div class="card hide" id="retCard">
+      <div class="card-h">
+        <h2>다시 오는 비율</h2>
+        <div class="seg" id="retSeg" role="group" aria-label="누구">
+          <button type="button" data-k="all">새 계정</button><button type="button" data-k="play">1-1 깬 다람쥐</button>
+        </div>
+      </div>
+      <div class="muted" id="retNote"></div>
+      <div class="ret-avg" id="retAvg"></div>
+      <div class="ret-wrap"><table class="ret-tbl" id="retTbl"></table></div>
+      <div class="muted ret-foot">가입한 날 기준으로 1 ~ 7일 뒤 그날 또 들어온 사람 비율이에요 (중간에 빠진 날이 있어도 그날 오면 셈). 어제까지 끝난 날만 세고, 빈칸(·)은 아직 안 온 날이에요. 시험 기기 · 순위에서 뺀 계정은 빼요.</div>
+    </div>
+
     <div class="card hide" id="geoCard">
       <h2>나라별 플레이어</h2>
       <div class="muted" id="geoNote"></div>
@@ -319,16 +347,6 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     <div class="card hide" id="countryCard">
       <h2>결제한 나라</h2>
       <div id="countries"></div>
-    </div>
-
-    <div class="card hide" id="flagCard">
-      <div class="card-h">
-        <h2>자동 제한된 계정</h2>
-        <span class="pill bad hide" id="flagNeed"></span>
-      </div>
-      <div class="muted" id="flagNote"></div>
-      <div id="flags"></div>
-      <div class="muted flag-foot">서버가 저절로 순위에서 숨기고 채팅 · 길드를 막은 계정이에요 (시계만 걸린 계정은 순위만). '확인 필요'는 결제 · 닉네임 · 길드가 있어 진짜 플레이어일 수 있는 계정이고, 걸린 지 7일이 지나면 목록에서 빠져요. '가진 양'은 걸린 뒤 본 가장 큰 값이에요 (써 버린 양은 서버가 몰라요).</div>
     </div>
 
     <div class="card">
@@ -653,68 +671,61 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       : '<div class="muted">아직 없어요.</div>';
   }
 
-  // 자동 제한된 계정 (149단계 서버 flags, 사용자 11-23 '그런사람이 감지되면 대시보드에서 확인필요라고 하나 넣을까요' → '네, 넣어요').
-  // 서버가 저장을 받을 때마다 저절로 거는 깃발 (보석 · 진행 · 시계 · 누적 횟수) 가운데 최근 7일에 새로 걸린 계정, 확인 필요 먼저.
-  // 확인 필요 = 결제 · 닉네임 · 길드가 있는 계정 (잘못 걸린 건 아닌지 볼 것). 옛 서버면 flags 가 없어 칸을 숨김
-  const FLAG_WHY = { gems: "보석", acorns: "황금 도토리", play: "플레이 시간", climb: "진행 속도", tiers: "난이도 단계", stage: "스테이지", prestige: "개척 횟수",
-    defense: "방어전", skytree: "하늘나무", race: "달리기", shape: "저장 모양", clock: "폰 시계", counter: "누적 횟수" };
-  const FLAG_CNT = { kills: "처치", upgrades: "강화", stages: "스테이지", digs: "굴 파기", gacha: "뽑기 합", pulls: "뽑기 횟수", merges: "합성",
-    nut_merges: "열매 합성", research: "연구", adventures: "모험", rebirths: "개척" };
-  function drawFlags(f) {
-    const ok = f && typeof f === "object";
-    $("flagCard").classList.toggle("hide", !ok);
+  // 다시 오는 비율 (275단계 서버 ret_days, 사용자 12-12 '리텐션같은걸 하나넣을까요? D-1, D-2, D-3이런식으로 일주일정도 …
+  // 100명이 접속했으면 다음날 다시 돌아오는사람이 몇명인지 … 표나 차트나 뭐 보기 좋은걸로'). 위 = 날마다 합친 평균 (끝난 칸만),
+  // 아래 = 가입한 날마다 표. '새 계정' | '1-1 깬 다람쥐' 고른 칸은 이 기기에만 기억. 옛 서버면 ret_days 가 없어 칸을 숨김
+  const RET_STORE = "acorn_ops_ret_view";
+  let retView = "all", retData = null;
+  try { const v = localStorage.getItem(RET_STORE); if (v === "all" || v === "play") retView = v; } catch (e) {}
+  $("retSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    retView = b.dataset.k;
+    try { localStorage.setItem(RET_STORE, retView); } catch (err) {}
+    drawRet(retData);
+  });
+  const WD = ["일", "월", "화", "수", "목", "금", "토"];
+  function drawRet(rows) {
+    retData = rows;
+    const ok = Array.isArray(rows) && rows.length > 0;
+    $("retCard").classList.toggle("hide", !ok);
     if (!ok) return;
-    const list = Array.isArray(f.list) ? f.list : [];
-    const need = Number(f.review || 0);
-    $("flagNeed").classList.toggle("hide", need <= 0);
-    $("flagNeed").textContent = "확인 필요 " + fmt(need);
-    // 걸린 때 'MM-DD HH:MI' (한국 시간) → 몇 시간 전 · 목록에서 빠지는 때 (걸린 지 7일 = 168시간, 사용자 11-26 '7일 지난거 정리가안되네')
-    const KST = 9 * 3600e3, DAY = 86400e3;
-    const flagT = (at) => {
-      const m = /^(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(at || "");
-      if (!m) return null;
-      const y = new Date(Date.now() + KST).getUTCFullYear();
-      let t = Date.UTC(y, m[1] - 1, +m[2], +m[3], +m[4]) - KST;
-      if (t > Date.now() + DAY) t = Date.UTC(y - 1, m[1] - 1, +m[2], +m[3], +m[4]) - KST;      // 1월에 본 12월 깃발
-      return t;
-    };
-    const kstAt = (t) => { const x = new Date(t + KST); const p2 = (n) => String(n).padStart(2, "0");
-      return p2(x.getUTCMonth() + 1) + "-" + p2(x.getUTCDate()) + " " + p2(x.getUTCHours()) + ":" + p2(x.getUTCMinutes()); };
-    const ts = list.map((r) => flagT(r.at)).filter((t) => t !== null);
-    const oldest = ts.length && list.length === Number(f.week) ? Math.min(...ts) : null;      // 목록이 30개로 잘렸으면 맨 오래된 걸 모름
-    $("flagNote").textContent = "지금 제한 중 " + fmt(f.open) + "개 · 최근 7일에 새로 걸린 계정 " + fmt(f.week) + "개" +
-      (oldest !== null ? " · 다음에 빠지는 때 " + kstAt(oldest + 7 * DAY) : "");
-    const has = (v) => v !== null && v !== undefined;
-    // 고친 앱은 보석을 10의 307제곱까지 넣는다: 조 단위부터는 자릿수로만
-    const big = (n) => {
-      const v = Number(n);
-      if (!isFinite(v)) return "셀 수 없이 많음";
-      return Math.abs(v) < 1e12 ? fmt(Math.round(v)) : "10의 " + Math.floor(Math.log10(Math.abs(v))) + "제곱";
-    };
-    const ago = (h) => (h < 1 ? Math.max(1, Math.round(h * 60)) + "분 전" : h < 48 ? Math.round(h) + "시간 전" : Math.floor(h / 24) + "일 전");
-    const line = (t) => (t ? '<div class="muted w">' + esc(t) + "</div>" : "");
-    const age = (at) => { const t = flagT(at); if (t === null) return ""; const h = Math.max(0, (Date.now() - t) / 3600e3);
-      return "걸린 지 " + (h < 24 ? Math.max(1, Math.round(h)) + "시간" : Math.floor(h / 24) + "일"); };
-    $("flags").innerHTML = list.length ? list.map((r) => {
-      const rs = Array.isArray(r.reasons) ? r.reasons : [];
-      const why = rs.map((k) => (k === "clock" && has(r.clock_d) && r.clock_d >= 1 ? "폰 시계 " + fmt(Math.round(r.clock_d)) + "일 앞" : FLAG_WHY[k] || k)).join(" · ");
-      const c = r.counter && typeof r.counter === "object" ? r.counter : null;
-      const cnt = c && c.key ? (FLAG_CNT[c.key] || c.key) + " " + big(c.value) + " (한도 " + fmt(c.cap) + ")" : "";
-      // 150단계 서버 (사용자 11-23 '어느정도의 보석과 황금도토리를 악용한건지 지금도 접속을하는건지'): 가진 양 (깃발이 선 뒤 본 가장 큰 값, 써 버린 양은 서버가 모름) ·
-      // 넘었으면 그 계정의 정상 한도 · 구역 · 개척 · 저장 올린 횟수 · 마지막 접속 · 걸린 뒤에도 왔나. 옛 서버면 값이 없어 그 줄만 안 그림
-      const amt = (label, v, max, over) => (has(v) ? label + " " + big(v) + (over && has(max) ? " (한도 " + fmt(max) + ")" : "") : "");
-      const held = [amt("보석", r.gems, r.gems_max, rs.includes("gems")), amt("황금 도토리", r.acorns, r.acorns_max, rs.includes("acorns"))].filter(Boolean).join(" · ");
-      const who = [r.buys > 0 ? "결제 " + fmt(r.buys) + "건" : "", r.guild ? "길드 " + r.guild : ""].filter(Boolean).join(" · ");
-      const prog = [has(r.zone) ? fmt(r.zone) + "구역" : "", has(r.prestige) && r.prestige > 0 ? "개척 " + big(r.prestige) + "회" : "",
-        has(r.play_h) ? "플레이 " + fmt(r.play_h) + "시간" : "", has(r.saves) ? "저장 " + fmt(r.saves) + "번" : ""].filter(Boolean).join(" · ");
-      const seen = [r.made ? "가입 " + r.made : "", r.seen ? "마지막 접속 " + r.seen + (has(r.seen_h) ? " (" + ago(Number(r.seen_h)) + ")" : "") : ""].filter(Boolean).join(" · ");
-      return '<div class="order' + (r.review ? " rv" : "") + '"><div class="p"><div class="w"><b>' + esc((r.name || "보안관") + " #" + r.tag) + "</b>" +
-        (r.review ? '<span class="pill bad">확인 필요</span>' : "") + (r.soft ? '<span class="pill">순위만 숨김</span>' : "") +
-        (r.back === true ? '<span class="pill warn">걸린 뒤에도 접속</span>' : r.back === false ? '<span class="pill">걸린 뒤 접속 없음</span>' : "") + "</div>" +
-        line("이유: " + [why || "-", cnt].filter(Boolean).join(" · ")) +
-        line(who) + line(held ? "가진 양: " + held : "") + line(prog) + line(seen) +
-        '</div><span class="fat">' + esc(r.at || "") + (age(r.at) ? "<em>" + age(r.at) + "</em>" : "") + "</span></div>";
-    }).join("") : '<div class="muted">최근 7일 동안 새로 걸린 계정이 없어요.</div>';
+    segMark("retSeg", retView);
+    const play = retView === "play";
+    const nOf = (r) => (play ? r.np : r.n) || 0;
+    const bOf = (r) => (play ? r.bp : r.b) || [];
+    const kst = new Date(Date.now() + 9 * 3600e3);
+    const pc = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + "%";
+    // 평균: 그 칸이 끝난 날들의 합 ÷ 그날들의 새 계정 합
+    const avg = [1, 2, 3, 4, 5, 6, 7].map((g) => {
+      let s = 0, n = 0, days = 0;
+      rows.forEach((r) => { const v = bOf(r)[g - 1]; if (v !== null && v !== undefined && nOf(r) > 0) { s += v; n += nOf(r); days++; } });
+      return { g, s, n, days, p: n ? (100 * s) / n : null };
+    });
+    const top = Math.max(1, ...avg.map((a) => a.p || 0));
+    $("retAvg").innerHTML = avg.map((a) =>
+      '<div class="col" title="' + esc(a.p === null ? "아직 없음" : a.days + "일치 · " + fmt(a.n) + "명 중 " + fmt(a.s) + "명") + '"><div class="pc">' + (a.p === null ? "·" : pc(a.p)) +
+      '</div><div class="bar" style="height:' + (a.p === null ? 0 : Math.max(2, (78 * a.p) / top)) + 'px"></div><div class="dl">' + a.g + "일 뒤</div></div>").join("");
+    const tot = rows.reduce((x, r) => x + nOf(r), 0);
+    $("retNote").textContent = "최근 " + rows.length + "일 동안 " + (play ? "1-1 을 깬 새 다람쥐 " : "새로 만든 계정 ") + fmt(tot) + "명 · 위 = 평균, 아래 = 가입한 날마다";
+    // 표: 칸 색 진하기 = 비율 (평균 1일 뒤 값의 1.5배를 가장 진하게)
+    const hot = Math.max(5, 1.5 * (avg[0].p || 0));
+    const head = "<tr><th>가입</th><th>명</th>" + [1, 2, 3, 4, 5, 6, 7].map((g) => "<th>" + g + "일</th>").join("") + "</tr>";
+    const body = rows.map((r) => {
+      const n = nOf(r), md = String(r.d || "");
+      const dt = new Date(Date.UTC(kst.getUTCFullYear(), Number(md.slice(0, 2)) - 1, Number(md.slice(3, 5))));
+      if (dt > kst) dt.setUTCFullYear(dt.getUTCFullYear() - 1);      // 1월에 12월 날짜
+      const cells = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+        const v = bOf(r)[i];
+        if (v === null || v === undefined) return '<td class="na">·</td>';
+        const p = n ? (100 * v) / n : 0;
+        const a = Math.min(85, Math.round((85 * p) / hot));
+        return '<td class="c" style="background:color-mix(in srgb, var(--accent) ' + a + '%, transparent)' + (a > 55 ? ";color:#fff" : "") +
+          '" title="' + esc(md + " 가입 " + fmt(n) + "명 중 " + (i + 1) + "일 뒤 " + fmt(v) + "명") + '">' + (n ? pc(p) : "·") + "</td>";
+      }).join("");
+      return "<tr><td>" + esc(md.replace("-", ".")) + "<br><span class=\"muted\">" + WD[dt.getUTCDay()] + "</span></td><td>" + fmt(n) + "</td>" + cells + "</tr>";
+    }).join("");
+    $("retTbl").innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
   }
 
   // CPU · 메모리는 SQL 로 못 읽어서 Supabase 보고서 링크만 (운영 점검 '서버 · DB' 자세히 안)
@@ -1155,7 +1166,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     drawStages();
     drawProducts();
     drawRefunds(d.refunds, who);
-    drawFlags(d.flags);
+    drawRet(d.ret_days);
     opsHealth = d.health || null;      // 운영 점검 '서버 · DB' 줄 (맨 밑 '서버 상태' 칸은 12-03 에 뺌)
     const os = d.recent_orders || [];
     $("orders").innerHTML = os.length ? os.map((o) =>
