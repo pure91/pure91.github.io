@@ -161,6 +161,7 @@ input[type=password], input[type=text] {
 .ret-tbl td { font-size: 12px; text-align: center; padding: 5px 0; border-radius: 4px; }
 .ret-tbl td.c { color: var(--text); }
 .ret-tbl td.na { color: var(--text-3); }
+.ret-tbl td.lv { opacity: .55; outline: 1px dashed var(--text-3); outline-offset: -1px; }
 .ret-tbl td:first-child, .ret-tbl td:nth-child(2) { color: var(--text-2); }
 .ret-foot { margin-top: 8px; line-height: 1.5; }
 @media (max-width: 420px) { .ret-tbl td { font-size: 11px; } .ret-avg .pc { font-size: 12px; } }
@@ -298,7 +299,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       <div class="muted" id="retNote"></div>
       <div class="ret-avg" id="retAvg"></div>
       <div class="ret-wrap"><table class="ret-tbl" id="retTbl"></table></div>
-      <div class="muted ret-foot">가입한 날 기준으로 1 ~ 7일 뒤 그날 또 들어온 사람 비율이에요 (중간에 빠진 날이 있어도 그날 오면 셈). 어제까지 끝난 날만 세고, 빈칸(·)은 아직 안 온 날이에요. 시험 기기 · 순위에서 뺀 계정은 빼요.</div>
+      <div class="muted ret-foot">가입한 날 기준으로 1 ~ 7일 뒤 그날 또 들어온 사람 비율이에요 (중간에 빠진 날이 있어도 그날 오면 셈). 흐린 칸은 오늘 지금까지 숫자라 평균에는 안 넣고, 빈칸(·)은 아직 안 온 날이에요. 시험 기기 · 순위에서 뺀 계정은 빼요.</div>
     </div>
 
     <div class="card hide" id="geoCard">
@@ -699,7 +700,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     // 평균: 그 칸이 끝난 날들의 합 ÷ 그날들의 새 계정 합
     const avg = [1, 2, 3, 4, 5, 6, 7].map((g) => {
       let s = 0, n = 0, days = 0;
-      rows.forEach((r) => { const v = bOf(r)[g - 1]; if (v !== null && v !== undefined && nOf(r) > 0) { s += v; n += nOf(r); days++; } });
+      rows.forEach((r) => { const v = bOf(r)[g - 1]; if (v !== null && v !== undefined && nOf(r) > 0 && r.live !== g) { s += v; n += nOf(r); days++; } });      // 290: 오늘 칸(live)은 덜 끝나서 평균에서 뺌
       return { g, s, n, days, p: n ? (100 * s) / n : null };
     });
     const top = Math.max(1, ...avg.map((a) => a.p || 0));
@@ -720,8 +721,9 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
         if (v === null || v === undefined) return '<td class="na">·</td>';
         const p = n ? (100 * v) / n : 0;
         const a = Math.min(85, Math.round((85 * p) / hot));
-        return '<td class="c" style="background:color-mix(in srgb, var(--accent) ' + a + '%, transparent)' + (a > 55 ? ";color:#fff" : "") +
-          '" title="' + esc(md + " 가입 " + fmt(n) + "명 중 " + (i + 1) + "일 뒤 " + fmt(v) + "명") + '">' + (n ? pc(p) : "·") + "</td>";
+        const lv = r.live === i + 1;      // 290: 오늘 칸 = 지금까지 (흐리게)
+        return '<td class="c' + (lv ? " lv" : "") + '" style="background:color-mix(in srgb, var(--accent) ' + a + '%, transparent)' + (a > 55 ? ";color:#fff" : "") +
+          '" title="' + esc(md + " 가입 " + fmt(n) + "명 중 " + (i + 1) + "일 뒤 " + fmt(v) + "명" + (lv ? " (오늘, 지금까지)" : "")) + '">' + (n ? pc(p) : "·") + "</td>";
       }).join("");
       return "<tr><td>" + esc(md.replace("-", ".")) + "<br><span class=\"muted\">" + WD[dt.getUTCDay()] + "</span></td><td>" + fmt(n) + "</td>" + cells + "</tr>";
     }).join("");
