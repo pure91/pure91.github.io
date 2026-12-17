@@ -199,14 +199,14 @@ input[type=password], input[type=text] {
 .fat em { display: block; font-style: normal; color: var(--text-3); font-size: 12px; }
 #stageNote { margin: -4px 0 6px; }
 #refundNote { margin: -4px 0 4px; line-height: 1.5; }
-.chat-seg { display: flex; flex-wrap: wrap; margin: 10px 0 2px; }
 .chat-line { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .chat-line:first-child { border-top: 0; }
 .chat-line .t { color: var(--text-3); font-size: 12px; margin-right: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chat-line .pill { margin-right: 6px; }
 .chat-line b { margin-right: 6px; font-weight: 600; }
 .chat-line.hid .m { color: var(--text-3); text-decoration: line-through; }
-#chat { margin-top: 8px; max-height: 70vh; overflow-y: auto; }
+.chat-line .ko { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; }
+#chat { margin-top: 8px; max-height: 50vh; overflow-y: auto; }
 .hbar .tag { display: inline-block; font-size: 11px; color: var(--s2); border: 1px solid currentColor; border-radius: 6px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
 .pill { display: inline-block; font-size: 12px; border-radius: 8px; padding: 1px 7px; background: var(--grid); color: var(--text-2); white-space: nowrap; }
 .pill.bad { color: var(--bad); }
@@ -271,6 +271,15 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     <div class="tiles" id="tiles"></div>
     <div class="tiles four" id="rev"></div>
     <div class="tiles two hide" id="revm"></div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>전체 채팅</h2>
+        <button type="button" id="chatLoad">불러오기</button>
+      </div>
+      <div class="muted" id="chatNote">누를 때만 불러와요 · 사람이 쓴 글 최근 300줄 (신입 인사 · 자랑 줄은 빼요) · 채팅 글은 3일 뒤 지워져요</div>
+      <div id="chat"></div>
+    </div>
 
     <div class="card hide" id="opsCard">
       <div class="card-h">
@@ -350,16 +359,6 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       <div id="countries"></div>
     </div>
 
-    <div class="card">
-      <div class="card-h">
-        <h2>길드 채팅</h2>
-        <button type="button" id="chatLoad">불러오기</button>
-      </div>
-      <div class="muted" id="chatNote">누를 때만 불러와요 · 사람이 쓴 글 최근 300줄 · 채팅 글은 3일 뒤 지워져요</div>
-      <div class="seg chat-seg hide" id="chatSeg" role="group" aria-label="길드"></div>
-      <div id="chat"></div>
-    </div>
-
     <div class="notes">
       <button id="forget" type="button">이 기기에서 코드 지우기</button>
     </div>
@@ -370,7 +369,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
 (() => {
   const URL_RPC = "https://ptygspcyueotglxzulql.supabase.co/rest/v1/rpc/dash_stats";
   const STORE = "acorn_ops_code";
-  const URL_CHAT = URL_RPC.replace("dash_stats", "dash_guild_chat");
+  const URL_CHAT = URL_RPC.replace("dash_stats", "dash_world_chat");
   // 상품 이름: 게임 data/shop.json 의 이름 그대로 (11-16). 셋째 · 넷째 칸(상점 탭 · 55 새 상품)은 11-18 부터 화면에 안 씀
   const CATALOG = [
     ["starter_pack", "초보자 꾸러미", "일일", 1],
@@ -1025,26 +1024,23 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     }
   }
 
-  // 길드 채팅 (146단계 서버 dash_guild_chat, 사용자 11-22 '사용자들 길드채팅에서 무슨 대화하는지 보이게'):
+  // 전체 채팅 (312단계 서버 dash_world_chat, 사용자 12-17 '길드채팅빼고 전체채팅으로 … 신입 다람쥐, 모험 클리어 뱃지 이런거 올라오는 채팅은 안보여줘도'):
   // [불러오기] 를 누를 때만 서버에 물음 (서버 60초 캐시, 자동으로 다시 묻지 않음). 사람이 쓴 글만 최근 300줄, 이름은 닉네임 #꼬리표.
-  let chatData = null, chatGuild = 0;
+  // 한국어 방이 아닌 글은 쓴 사람 언어 알약 + 게임이 이미 만든 한국어 번역 (있을 때만) 을 아래 줄에.
+  const CHAT_LANG = { en: "영어", ja: "일본어", zh_TW: "대만", zh_CN: "중국어", th: "태국어", vi: "베트남어", id: "인도네시아어",
+    ms: "말레이어", pt_BR: "포르투갈어", es: "스페인어", de: "독일어", fr: "프랑스어", ru: "러시아어" };
+  let chatData = null;
   function drawChat() {
     const d = chatData;
     if (!d) return;
-    const all = d.lines || [];
-    const gs = (d.guilds || []).filter((g) => g.lines > 0);
-    const gname = new Map((d.guilds || []).map((g) => [g.id, g.name]));
-    if (chatGuild && !gs.some((g) => g.id === chatGuild)) chatGuild = 0;
-    $("chatSeg").classList.toggle("hide", gs.length < 2);
-    $("chatSeg").innerHTML = '<button type="button" data-g="0"' + (chatGuild ? "" : ' class="on"') + ">전체 " + fmt(all.length) + "</button>" +
-      gs.map((g) => '<button type="button" data-g="' + g.id + '"' + (chatGuild === g.id ? ' class="on"' : "") + ">" + esc(g.name) + " " + fmt(g.lines) + "</button>").join("");
-    const ls = all.filter((l) => !chatGuild || l.g === chatGuild);
-    $("chatNote").textContent = d.at + " 기준 · 길드 채팅 글 " + fmt(d.total) + "줄 중 최근 " + fmt(all.length) + "줄 · 채팅 글은 3일 뒤 지워져요";
+    const ls = d.lines || [];
+    $("chatNote").textContent = d.at + " 기준 · 사람이 쓴 글 " + fmt(d.total) + "줄 중 최근 " + fmt(ls.length) + "줄 (신입 인사 · 자랑 줄은 빼요) · 채팅 글은 3일 뒤 지워져요";
     $("chat").innerHTML = ls.length ? ls.map((l) =>
       '<div class="chat-line' + (l.hidden ? " hid" : "") + '"><span class="t">' + esc(l.at) + "</span>" +
-      (chatGuild ? "" : '<span class="pill">' + esc(gname.get(l.g) || ("길드 " + l.g)) + "</span>") +
+      (l.l && l.l !== "ko" ? '<span class="pill">' + esc(CHAT_LANG[l.l] || l.l) + "</span>" : "") +
       "<b>" + esc(l.name ? l.name + " #" + l.tag : "보안관 #" + l.tag) + '</b><span class="m">' + esc(l.body) + "</span>" +
-      (l.hidden ? ' <span class="pill">숨김 · 신고 ' + fmt(l.reports) + "</span>" : "") + "</div>").join("")
+      (l.hidden ? ' <span class="pill">숨김 · 신고 ' + fmt(l.reports) + "</span>" : "") +
+      (l.ko ? '<span class="ko">' + esc(l.ko) + "</span>" : "") + "</div>").join("")
       : '<div class="muted">글이 없어요</div>';
   }
   async function loadChat() {
@@ -1072,12 +1068,6 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     btn.disabled = false; btn.textContent = "새로 보기";
   }
   $("chatLoad").addEventListener("click", loadChat);
-  $("chatSeg").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    chatGuild = +b.dataset.g || 0;
-    drawChat();
-  });
 
   let lastDays = [];
   function render(d) {
