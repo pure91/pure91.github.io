@@ -205,6 +205,7 @@ input[type=password], input[type=text] {
 .fat em { display: block; font-style: normal; color: var(--text-3); font-size: 12px; }
 #stageNote { margin: -4px 0 6px; }
 #refundNote { margin: -4px 0 4px; line-height: 1.5; }
+.chat-seg { display: flex; flex-wrap: wrap; margin: 10px 0 2px; }
 .chat-line { padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .chat-line:first-child { border-top: 0; }
 .chat-line .t { color: var(--text-3); font-size: 12px; margin-right: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -280,10 +281,12 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
 
     <div class="card">
       <div class="card-h">
-        <h2>전체 채팅</h2>
+        <h2>채팅</h2>
         <button type="button" id="chatLoad">불러오기</button>
       </div>
-      <div class="muted" id="chatNote">누를 때만 불러와요 · 사람이 쓴 글 최근 300줄 (신입 인사 · 자랑 줄은 빼요) · 채팅 글은 3일 뒤 지워져요</div>
+      <div class="seg chat-seg hide" id="chatTab" role="group" aria-label="채팅 방"></div>
+      <div class="muted" id="chatNote">누를 때만 불러와요 · 전체 채팅 · 길드 채팅에서 사람이 쓴 글 최근 300줄씩 (신입 인사 · 자랑 줄은 빼요) · 채팅 글은 3일 뒤 지워져요</div>
+      <div class="seg chat-seg hide" id="chatSeg" role="group" aria-label="길드"></div>
       <div id="chat"></div>
     </div>
 
@@ -1090,23 +1093,46 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     }
   }
 
-  // 전체 채팅 (312단계 서버 dash_world_chat, 사용자 12-17 '길드채팅빼고 전체채팅으로 … 신입 다람쥐, 모험 클리어 뱃지 이런거 올라오는 채팅은 안보여줘도'):
-  // [불러오기] 를 누를 때만 서버에 물음 (서버 60초 캐시, 자동으로 다시 묻지 않음). 사람이 쓴 글만 최근 300줄, 이름은 닉네임 #꼬리표.
-  // 한국어 방이 아닌 글은 쓴 사람 언어 알약 + 게임이 이미 만든 한국어 번역 (있을 때만) 을 아래 줄에.
+  // 채팅 (312단계 서버 dash_world_chat = 전체 채팅, 314단계부터 길드 채팅도 같이. 사용자 12-17 '길드채팅빼고 전체채팅으로 … 신입 다람쥐,
+  // 모험 클리어 뱃지 이런거 올라오는 채팅은 안보여줘도' → '전체 채팅도 길드 채팅도 둘 다 보고싶어요. 탭 나눠 봐도좋고'):
+  // [불러오기] 를 누를 때만 서버에 물음 (서버 60초 캐시, 자동으로 다시 묻지 않음). 사람이 쓴 글만 방마다 최근 300줄, 이름은 닉네임 #꼬리표.
+  // [전체 채팅 | 길드 채팅] 탭 (서버가 길드 줄을 안 주면 탭 없이 전체만). 길드 탭은 길드 고르기 줄 (글 있는 길드가 둘 이상일 때).
+  // 한국어 방이 아닌 글은 언어 알약, 게임이 이미 만든 한국어 번역 (있을 때만) 을 아래 줄에.
   const CHAT_LANG = { en: "영어", ja: "일본어", zh_TW: "대만", zh_CN: "중국어", th: "태국어", vi: "베트남어", id: "인도네시아어",
     ms: "말레이어", pt_BR: "포르투갈어", es: "스페인어", de: "독일어", fr: "프랑스어", ru: "러시아어" };
-  let chatData = null;
+  let chatData = null, chatTab = "w", chatGuild = 0;
+  function chatLine(l, pill) {
+    return '<div class="chat-line' + (l.hidden ? " hid" : "") + '"><span class="t">' + esc(l.at) + "</span>" +
+      (pill ? '<span class="pill">' + esc(pill) + "</span>" : "") +
+      "<b>" + esc(l.name ? l.name + " #" + l.tag : "보안관 #" + l.tag) + '</b><span class="m">' + esc(l.body) + "</span>" +
+      (l.hidden ? ' <span class="pill">숨김 · 신고 ' + fmt(l.reports) + "</span>" : "") +
+      (l.ko ? '<span class="ko">' + esc(l.ko) + "</span>" : "") + "</div>";
+  }
   function drawChat() {
     const d = chatData;
     if (!d) return;
-    const ls = d.lines || [];
-    $("chatNote").textContent = d.at + " 기준 · 사람이 쓴 글 " + fmt(d.total) + "줄 중 최근 " + fmt(ls.length) + "줄 (신입 인사 · 자랑 줄은 빼요) · 채팅 글은 3일 뒤 지워져요";
-    $("chat").innerHTML = ls.length ? ls.map((l) =>
-      '<div class="chat-line' + (l.hidden ? " hid" : "") + '"><span class="t">' + esc(l.at) + "</span>" +
-      (l.l && l.l !== "ko" ? '<span class="pill">' + esc(CHAT_LANG[l.l] || l.l) + "</span>" : "") +
-      "<b>" + esc(l.name ? l.name + " #" + l.tag : "보안관 #" + l.tag) + '</b><span class="m">' + esc(l.body) + "</span>" +
-      (l.hidden ? ' <span class="pill">숨김 · 신고 ' + fmt(l.reports) + "</span>" : "") +
-      (l.ko ? '<span class="ko">' + esc(l.ko) + "</span>" : "") + "</div>").join("")
+    const wl = d.lines || [], hasG = Array.isArray(d.g_lines), gl = d.g_lines || [];
+    if (!hasG) chatTab = "w";
+    $("chatTab").classList.toggle("hide", !hasG);
+    $("chatTab").innerHTML = '<button type="button" data-t="w"' + (chatTab === "w" ? ' class="on"' : "") + ">전체 채팅 " + fmt(wl.length) + "</button>" +
+      '<button type="button" data-t="g"' + (chatTab === "g" ? ' class="on"' : "") + ">길드 채팅 " + fmt(gl.length) + "</button>";
+    const tail = " (신입 인사 · 자랑 줄은 빼요) · 채팅 글은 3일 뒤 지워져요";
+    if (chatTab === "w") {
+      $("chatSeg").classList.add("hide");
+      $("chatNote").textContent = d.at + " 기준 · 전체 채팅 사람이 쓴 글 " + fmt(d.total) + "줄 중 최근 " + fmt(wl.length) + "줄" + tail;
+      $("chat").innerHTML = wl.length ? wl.map((l) => chatLine(l, l.l && l.l !== "ko" ? CHAT_LANG[l.l] || l.l : "")).join("")
+        : '<div class="muted">글이 없어요</div>';
+      return;
+    }
+    const gs = d.guilds || [];
+    const gname = new Map(gs.map((g) => [g.id, g.name]));
+    if (chatGuild && !gs.some((g) => g.id === chatGuild)) chatGuild = 0;
+    $("chatSeg").classList.toggle("hide", gs.length < 2);
+    $("chatSeg").innerHTML = '<button type="button" data-g="0"' + (chatGuild ? "" : ' class="on"') + ">모든 길드 " + fmt(gl.length) + "</button>" +
+      gs.map((g) => '<button type="button" data-g="' + g.id + '"' + (chatGuild === g.id ? ' class="on"' : "") + ">" + esc(g.name || "길드 " + g.id) + " " + fmt(g.lines) + "</button>").join("");
+    const ls = gl.filter((l) => !chatGuild || l.g === chatGuild);
+    $("chatNote").textContent = d.at + " 기준 · 길드 채팅 사람이 쓴 글 " + fmt(d.g_total) + "줄 중 최근 " + fmt(gl.length) + "줄" + tail;
+    $("chat").innerHTML = ls.length ? ls.map((l) => chatLine(l, chatGuild ? "" : gname.get(l.g) || "길드 " + l.g)).join("")
       : '<div class="muted">글이 없어요</div>';
   }
   async function loadChat() {
@@ -1134,6 +1160,18 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     btn.disabled = false; btn.textContent = "새로 보기";
   }
   $("chatLoad").addEventListener("click", loadChat);
+  $("chatTab").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    chatTab = b.dataset.t === "g" ? "g" : "w";
+    drawChat();
+  });
+  $("chatSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    chatGuild = +b.dataset.g || 0;
+    drawChat();
+  });
 
   let lastDays = [];
   function render(d) {
