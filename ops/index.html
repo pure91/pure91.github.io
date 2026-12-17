@@ -102,7 +102,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .tile .v { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .tile .n { color: var(--text-3); font-size: 12px; margin-top: 2px; }
 .tile.wide { grid-column: 1 / -1; }      /* 실제 사용자: 줄 하나를 다 씀 (지금 접속 · 최근 3일도 이 칸 아래 줄로, 11-18) */
-@media (min-width: 620px) { #tiles { grid-template-columns: repeat(4, 1fr); } }      /* 남은 네 칸은 한 줄 (휴대폰은 2 × 2) */
+@media (min-width: 620px) { #tiles { grid-template-columns: repeat(2, 1fr); } }      /* 남은 두 칸은 한 줄 (12-17 최고 스테이지 · 가장 많이 떠난 구역 뺌) */
 .tiles.four .v { font-size: 22px; }
 /* 지난 달 · 이번 달 매출 (228단계, 12-03): 위 매출 네 칸 바로 밑 한 줄 두 칸. 글자 크기 · 줄 사이를 위 칸과 맞춤 */
 #revm { margin-top: -2px; }
@@ -172,6 +172,12 @@ input[type=password], input[type=text] {
 .ptbl tr.sum td { font-weight: 600; }
 .ptbl.gtbl th { white-space: nowrap; }
 .ptbl.gtbl td:first-child { min-width: 84px; }
+.ab-t { margin-top: 14px; }
+.ab-t h3 { font-size: 14px; font-weight: 700; margin: 0 0 2px; }
+.ab-t .muted { margin: 0 0 4px; }
+.ptbl.abtbl td:first-child { min-width: 70px; text-align: left; white-space: normal; }
+@media (max-width: 420px) { .ptbl.abtbl th, .ptbl.abtbl td { font-size: 11px; padding: 5px 2px; } }
+.ptbl.abtbl td.win { font-weight: 700; color: var(--accent); }
 @media (min-width: 620px) { .gtbl th br { display: none; } }
 #geoNote { margin: -4px 0 6px; line-height: 1.5; }
 /* 맨 위 강조: 지금 · 오늘 · 꾸준히 (사용자 11-21 '현재 접속자 오늘 접속자 꾸준히 오는사람 등 강조할것들 잘보이게') */
@@ -311,6 +317,12 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       <div class="muted ret-foot">가입한 날 기준으로 1 ~ 7일 뒤 그날 또 들어온 사람 비율이에요 (중간에 빠진 날이 있어도 그날 오면 셈). 흐린 칸은 오늘 지금까지 숫자라 평균에는 안 넣고, 빈칸(·)은 아직 안 온 날이에요. 시험 기기 · 순위에서 뺀 계정은 빼요.</div>
     </div>
 
+    <div class="card hide" id="abCard">
+      <h2>A/B 비교</h2>
+      <div class="muted" id="abNote"></div>
+      <div id="ab"></div>
+    </div>
+
     <div class="card hide" id="geoCard">
       <h2>나라별 플레이어</h2>
       <div class="muted" id="geoNote"></div>
@@ -352,11 +364,6 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     <div class="card hide" id="buyerCard">
       <h2>많이 결제한 다람쥐</h2>
       <div id="buyers"></div>
-    </div>
-
-    <div class="card hide" id="countryCard">
-      <h2>결제한 나라</h2>
-      <div id="countries"></div>
     </div>
 
     <div class="notes">
@@ -518,6 +525,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     render(data);
     loadOps(key, tok);      // 운영 점검 칸 (220단계 서버, 없으면 칸을 숨김)
     loadGeo(key, tok);      // 나라별 플레이어 칸 (221단계 서버, 없으면 칸을 숨김)
+    loadAb(key, tok);       // A/B 비교 칸 (313단계 서버, 없으면 칸을 숨김)
   }
 
   function tile(k, v, n, cls) {
@@ -1024,6 +1032,64 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     }
   }
 
+  // A/B 비교 (313단계 서버 dash_ab, 사용자 12-17 '네, 둘 다'): 새 계정 반반 시험마다 a / b 쪽 비율.
+  // 서버가 1시간에 한 번 세어 둔 것만 읽음 (저장을 풀어야 해서 약 1초 → 페이지가 부를 때 계산하지 않음).
+  // 굵은 칸 = 두 쪽 차이가 우연으로 보기 어려움 (두 비율 z 검정 |z| ≥ 1.96, 약 95%). '5분 안에 그만둠' 은 낮은 쪽이 좋음.
+  const URL_AB = URL_RPC.replace("dash_stats", "dash_ab");
+  const AB_TESTS = [
+    { t: "intro", name: "첫 화면 설명", a: "어두운 설명 4장", b: "안 어둡게 2장" },
+    { t: "f5", name: "첫 5분", a: "지금 그대로", b: "자동 장착 · 안내 뒤로" },
+    { t: "pt", name: "놀이 시간 선물", a: "선물 없음", b: "3 · 8 · 15분 선물" }
+  ];
+  const AB_COLS = [["q5", "5분 안 <br>나감", -1], ["m15", "15분+ <br>놂", 1], ["z7", "7구역 <br>도착", 1], ["p1", "개척 <br>1번+", 1], ["d1", "다음 날 <br>또 옴", 1]];
+  function drawAb(g) {
+    $("abCard").classList.toggle("hide", !g);
+    if (!g) return;
+    const tests = g.tests || [];
+    const have = AB_TESTS.filter((m) => tests.some((r) => r.t === m.t));
+    const wait = AB_TESTS.filter((m) => !have.includes(m));
+    $("abNote").textContent = (g.at ? g.at + " 기준 (1시간마다 새로 셈) · " : "") + "어제 가입까지 · 다음 날 또 옴은 그저께 가입까지 · 시험 기기 · 순위에서 뺀 계정은 빼요" +
+      (wait.length ? " · " + wait.map((m) => m.name).join(" · ") + "은 다음 업데이트 뒤 새 계정부터 모여요" : "");
+    const pct = (k, r) => { const d = k === "d1" ? r.dn : r.n; return d ? r[k] / d : null; };
+    $("ab").innerHTML = have.map((m) => {
+      const A = tests.find((r) => r.t === m.t && r.arm === "a") || { n: 0, dn: 0 };
+      const B = tests.find((r) => r.t === m.t && r.arm === "b") || { n: 0, dn: 0 };
+      // 두 비율 z 검정: 차이가 크고 사람이 충분하면 좋은 쪽 칸을 굵게
+      const win = {};
+      AB_COLS.forEach(([k, , dir]) => {
+        const n1 = k === "d1" ? A.dn : A.n, n2 = k === "d1" ? B.dn : B.n;
+        if (!n1 || !n2) return;
+        const p1 = A[k] / n1, p2 = B[k] / n2, p = (A[k] + B[k]) / (n1 + n2);
+        const se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2));
+        if (!se) return;
+        const z = (p1 - p2) / se;
+        if (Math.abs(z) >= 1.96) win[k] = (z * dir > 0) ? "a" : "b";
+      });
+      const cell = (k, r, arm) => { const v = pct(k, r); return '<td' + (win[k] === arm ? ' class="win"' : "") + ">" + (v === null ? "-" : Math.round(v * 1000) / 10 + "%") + "</td>"; };
+      const row = (arm, label, r) => "<tr><td>" + arm.toUpperCase() + " · " + esc(label) + "</td><td>" + fmt(r.n) + "</td>" + AB_COLS.map(([k]) => cell(k, r, arm)).join("") + "</tr>";
+      const first = [A.first, B.first].filter(Boolean).sort()[0] || "", last = [A.last, B.last].filter(Boolean).sort().pop() || "";
+      const few = Math.min(A.n || 0, B.n || 0) < 1000;
+      return '<div class="ab-t"><h3>' + esc(m.name) + '</h3><div class="muted">' + esc((first ? first + " ~ " + last + " 가입" : "") +
+        (few ? " · 한 쪽 1,000명쯤 모이면 믿을 만해요" : "") + (Object.keys(win).length ? " · 굵은 칸 = 우연으로 보기 어려운 차이" : "")) + "</div>" +
+        '<div class="tbl-wrap"><table class="ptbl gtbl abtbl"><tr><th></th><th>가입</th>' + AB_COLS.map(([, h]) => "<th>" + h + "</th>").join("") + "</tr>" +
+        row("a", m.a, A) + row("b", m.b, B) + "</table></div></div>";
+    }).join("") || '<div class="muted">아직 모인 계정이 없어요.</div>';
+  }
+  async function loadAb(key, tok) {
+    try {
+      const r = await fetch(URL_AB, {
+        method: "POST",
+        headers: Object.assign({ apikey: key, "Content-Type": "application/json" },
+          key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
+        body: JSON.stringify({ p_code: tok })
+      });
+      const data = r.ok ? await r.json() : null;      // 옛 서버 = 404 (함수 없음)
+      drawAb(data && data.ok === true ? data : null);
+    } catch (e) {
+      drawAb(null);
+    }
+  }
+
   // 전체 채팅 (312단계 서버 dash_world_chat, 사용자 12-17 '길드채팅빼고 전체채팅으로 … 신입 다람쥐, 모험 클리어 뱃지 이런거 올라오는 채팅은 안보여줘도'):
   // [불러오기] 를 누를 때만 서버에 물음 (서버 60초 캐시, 자동으로 다시 묻지 않음). 사람이 쓴 글만 최근 300줄, 이름은 닉네임 #꼬리표.
   // 한국어 방이 아닌 글은 쓴 사람 언어 알약 + 게임이 이미 만든 한국어 번역 (있을 때만) 을 아래 줄에.
@@ -1083,15 +1149,6 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     const has = (v) => v !== null && v !== undefined;
     // 결제한 사람 · 최고 스테이지 주인: 닉네임 #태그 (닉네임이 없으면 순위표처럼 '보안관 #태그'). 서버가 이름을 안 주면 그 칸은 비움
     const who = (o) => o.tag ? (o.name ? o.name + " #" + o.tag : "보안관 #" + o.tag) : "";
-    // 최근 3일 가장 많이 떠난 구역 ('바로 나감' 칸 대신, 사용자 12-01 '바로나감 영역은 크게 중요하지 않은것같아서 지우고
-    // 최근 3일 가장 많이 떠난 구역 어디인지 넣는게 좋을듯'): 164단계 서버 quit_3d {칸: [새 계정, 떠남]} 에서 떠난 계정이 가장 많은 칸.
-    // 같으면 앞쪽 구역. 떠남 = 24시간 넘게 안 옴 (아래 '진행도 · 그만두는 곳' 3일과 같은 숫자)
-    const q3 = d.quit_3d || null;
-    let qTop = null;
-    if (q3) ZONE_KEYS.forEach(([k, label]) => {
-      const g = (q3[k] || [])[1] || 0;
-      if (g > 0 && (!qTop || g > qTop.g)) qTop = { label: label, n: (q3[k] || [])[0] || 0, g: g };
-    });
     // 역대 최고 (206단계 서버 rec, 사용자 12-01 '지금 접속중 · 오늘 접속 · 신입 다람쥐 하루 역대 최고 몇명인지(날짜)'):
     // 하루 최고 · 그날 (같으면 먼저 난 날). 지금 접속 중은 그 시각도. 오늘이면 '오늘'. 서버가 아직 안 주면 줄 없음
     const rec = d.rec || {};
@@ -1103,8 +1160,6 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     const last7 = days.slice(-7);
     const sum = (list, k) => list.reduce((a, r) => a + (r[k] || 0), 0);
     const paid = (n) => "결제 " + fmt(n) + "건";
-    const topNote = !has(d.top_stage) ? "" :
-      [who({ name: d.top_name, tag: d.top_tag }), fmt(stageZone(Math.floor(d.top_stage))) + "구역"].filter(Boolean).join(" · ");
     // 맨 위 강조 세 숫자 (사용자 11-21 '현재 접속자 오늘 접속자 꾸준히 오는사람 등 강조할것들 잘보이게'):
     //   지금 접속 중 = 최근 5분 안에 게임이 저장을 올린 계정 (켜 두면 2분마다 올림) · 오늘 접속 = 오늘(한국 날짜) 들어온 플레이어 (1-1 깬 계정) ·
     //   꾸준히 오는 사람 = 최근 7일 중 3일 이상 들어온 플레이어 (139단계 서버 regulars_3of7. 서버가 아직 안 주면 108단계 '어제나 오늘 또 옴').
@@ -1123,10 +1178,8 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     $("tiles").innerHTML =
       tile("전체 다람쥐", fmt(d.players), "iOS " + fmt(d.players_ios) + " · Android " + fmt(d.players_android)) +
       tile("신입 다람쥐", fmt(today.players), "iOS " + fmt(today.ios) + " · Android " + fmt(today.android) +
-        (rec.new && has(rec.new.n) ? "\n역대 최고 " + fmt(rec.new.n) + "명 (" + recDay(rec.new) + ")" : "")) +
-      tile("최고 스테이지", stageName(d.top_stage), topNote) +
-      tile("가장 많이 떠난 구역", qTop ? qTop.label : "-",
-        "최근 3일 · " + (qTop ? "새 계정 " + fmt(qTop.n) + "명 중 " + fmt(qTop.g) + "명 떠남" : q3 ? "아직 떠난 계정 없음" : "-"), "zone");
+        (rec.new && has(rec.new.n) ? "\n역대 최고 " + fmt(rec.new.n) + "명 (" + recDay(rec.new) + ")" : ""));
+    // '최고 스테이지' · '가장 많이 떠난 구역' 칸은 뺌 (사용자 12-17 '네, 둘 다': 한 사람 기록이라 거의 안 바뀜 · 늘 1~2구역이라 매일 볼 일 없음)
     $("rev").innerHTML =
       tile("어제 매출", won(yest.krw), paid(yest.orders)) +
       tile("오늘 매출", won(today.krw), paid(today.orders), "hl") +
@@ -1173,17 +1226,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       esc([paid(b.orders) + (b.refunds ? " · 환불 " + fmt(b.refunds) + "건" : ""), "마지막 " + b.last,
         b.platform === "ios" ? "iOS" : "Android", country(b.country)].filter(Boolean).join(" · ")) + "</div></div><span>" + won(b.krw) + "</span></div>").join("")
       : '<div class="muted">아직 없어요.</div>';
-    // 나라는 스토어 결제 기록에만 있음 (플레이어 전체의 나라는 서버에 없음). 서버가 아직 안 보내면 칸을 숨김
-    // Apple(USA) · Google(US) 코드가 따로 와도 한 나라로 합침
-    const cm = new Map();
-    for (const c of d.buyer_countries || []) {
-      const k = A3[c.c] || c.c, o = cm.get(k) || { c: k, buyers: 0, krw: 0 };
-      o.buyers += c.buyers || 0; o.krw += Number(c.krw) || 0; cm.set(k, o);
-    }
-    const cs = [...cm.values()].sort((a, b) => b.krw - a.krw || b.buyers - a.buyers);
-    $("countryCard").classList.toggle("hide", !cs.length);
-    $("countries").innerHTML = cs.map((c) =>
-      '<div class="order"><div class="p"><div>' + esc(country(c.c)) + "</div></div><span>" + fmt(c.buyers) + "명 · " + won(c.krw) + "</span></div>").join("");
+    // '결제한 나라' 칸은 뺌 (사용자 12-17 '네, 둘 다': 많이 결제한 다람쥐 줄에 나라가 이미 나오고 '나라별 플레이어' 칸도 있음)
   }
 
   function drawChart(days) {
