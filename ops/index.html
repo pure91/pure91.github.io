@@ -178,6 +178,8 @@ input[type=password], input[type=text] {
 .ptbl.abtbl td:first-child { min-width: 70px; text-align: left; white-space: normal; }
 @media (max-width: 420px) { .ptbl.abtbl th, .ptbl.abtbl td { font-size: 11px; padding: 5px 2px; } }
 .ptbl.abtbl td.win { font-weight: 700; color: var(--accent); }
+.ptbl.siegetbl td:first-child { min-width: 0; }
+.ptbl.siegetbl td:last-child { white-space: normal; word-break: break-all; }
 @media (min-width: 620px) { .gtbl th br { display: none; } }
 #geoNote { margin: -4px 0 6px; line-height: 1.5; }
 /* 맨 위 강조: 지금 · 오늘 · 꾸준히 (사용자 11-21 '현재 접속자 오늘 접속자 꾸준히 오는사람 등 강조할것들 잘보이게') */
@@ -299,6 +301,15 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       <div id="opsTodo"></div>
       <div class="ops-copy hide" id="opsCopyRow"><span class="muted" id="opsCopied"></span><button type="button" class="small" id="opsCopy">할 일 복사</button></div>
       <div id="opsAreas"></div>
+    </div>
+
+    <div class="card hide" id="siegeCard">
+      <div class="card-h">
+        <h2>쟁탈전</h2>
+        <span class="pill" id="siegePill"></span>
+      </div>
+      <div class="muted" id="siegeNote"></div>
+      <div id="siege"></div>
     </div>
 
     <div class="card">
@@ -529,6 +540,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     loadOps(key, tok);      // 운영 점검 칸 (220단계 서버, 없으면 칸을 숨김)
     loadGeo(key, tok);      // 나라별 플레이어 칸 (221단계 서버, 없으면 칸을 숨김)
     loadAb(key, tok);       // A/B 비교 칸 (313단계 서버, 없으면 칸을 숨김)
+    loadSiege(key, tok);    // 쟁탈전 칸 (327단계 서버, 없으면 칸을 숨김)
   }
 
   function tile(k, v, n, cls) {
@@ -1090,6 +1102,48 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       drawAb(data && data.ok === true ? data : null);
     } catch (e) {
       drawAb(null);
+    }
+  }
+
+  // 쟁탈전 (327단계 서버 dash_siege, 사용자 12-19 '대시보드에 쟁탈전 1조, 2조 하고있는지 정도만 부하 안갈정도로'):
+  // 이번 주말 (주중이면 지난 주말) 조마다 길드 · 싸운 길드 · 싸운 다람쥐 · 끝난 판 · 최근 1시간 판 · 마지막 판 · 가진 땅 · 1위 길드.
+  // 서버 60초 캐시, 보드를 열 때 (5분마다) 작은 답 하나만 읽음. 옛 서버 (327 전) 면 함수가 없어 칸을 숨김
+  const URL_SIEGE = URL_RPC.replace("dash_stats", "dash_siege");
+  function drawSiege(g) {
+    $("siegeCard").classList.toggle("hide", !g);
+    if (!g) return;
+    const groups = g.groups || [];
+    const pill = $("siegePill");
+    pill.className = "pill" + (g.live ? " good" : "");
+    pill.textContent = !g.on ? "꺼짐" : g.live ? "진행 중" : "쉬는 중";
+    $("siegeNote").textContent = (g.at ? g.at + " 기준 · " : "") +
+      (!g.on ? "쟁탈전 스위치가 꺼져 있어요" :
+       g.live ? "이번 주말 " + g.start + " ~ " + g.end :
+       "지난 주말 " + g.start + " ~ " + g.end + " 결과 · 다음 개전 " + g.next);
+    if (!groups.length) { $("siege").innerHTML = '<div class="muted">이번 주말 조가 아직 없어요.</div>'; return; }
+    const c = (n) => '<td class="' + (n ? "" : "zero") + '">' + fmt(n || 0) + "</td>";
+    let h = "<tr><th>조</th><th>싸운 길드 <br>/ 전체</th><th>싸운 <br>다람쥐</th><th>판</th><th>최근 <br>1시간</th><th>1위 길드</th></tr>";
+    for (const r of groups) {
+      const top = r.top ? esc(r.top.name || "") + '<br><span class="muted">땅 ' + fmt(r.top.lands || 0) + " / " + fmt(r.lands || 0) + "</span>" : "-";
+      h += "<tr><td>" + fmt(r.grp) + "조</td><td>" + fmt(r.fought || 0) + " / " + fmt(r.guilds || 0) + "</td>" + c(r.people) + c(r.runs) + c(r.h1) +
+        "<td>" + top + "</td></tr>";
+    }
+    const last = groups.map((r) => r.last).filter(Boolean).sort().pop();
+    $("siege").innerHTML = '<div class="tbl-wrap"><table class="ptbl gtbl siegetbl">' + h + "</table></div>" +
+      (last ? '<div class="muted">마지막 판 ' + esc(last) + "</div>" : "");
+  }
+  async function loadSiege(key, tok) {
+    try {
+      const r = await fetch(URL_SIEGE, {
+        method: "POST",
+        headers: Object.assign({ apikey: key, "Content-Type": "application/json" },
+          key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
+        body: JSON.stringify({ p_code: tok })
+      });
+      const data = r.ok ? await r.json() : null;      // 옛 서버 = 404 (함수 없음)
+      drawSiege(data && data.ok === true ? data : null);
+    } catch (e) {
+      drawSiege(null);
     }
   }
 
