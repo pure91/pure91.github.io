@@ -179,6 +179,17 @@ input[type=password], input[type=text] {
 @media (max-width: 420px) { .ptbl.abtbl th, .ptbl.abtbl td { font-size: 11px; padding: 5px 2px; } }
 .ptbl.abtbl td.win { font-weight: 700; color: var(--accent); }
 .ptbl.siegetbl td:first-child { min-width: 0; }
+/* 순수익 (339단계, 12-22): 달마다 한 줄기, 맨 위 큰 숫자 = 순수익, 그 밑 = 들어온 돈 · 나간 돈 */
+.moneytbl { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.moneytbl th, .moneytbl td { text-align: right; padding: 6px 0 6px 10px; border-top: 1px solid var(--grid); white-space: nowrap; }
+.moneytbl th:first-child, .moneytbl td:first-child { text-align: left; padding-left: 0; white-space: normal; word-break: keep-all; }
+.moneytbl thead th { border-top: 0; padding: 2px 0 10px 10px; vertical-align: bottom; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.moneytbl thead b { display: block; margin-top: 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.2; color: var(--good); }
+.moneytbl thead b.minus { color: var(--bad); }
+.moneytbl td:first-child { color: var(--text-2); }
+.moneytbl td:first-child small { display: block; color: var(--text-3); font-size: 12px; }
+.moneytbl td.zero { color: var(--text-3); }
+#moneyAt.late { color: var(--warn); font-weight: 600; }
 .ptbl.siegetbl td:last-child { white-space: normal; word-break: break-all; }
 @media (min-width: 620px) { .gtbl th br { display: none; } }
 #geoNote { margin: -4px 0 6px; line-height: 1.5; }
@@ -280,6 +291,14 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     <div class="tiles" id="tiles"></div>
     <div class="tiles four" id="rev"></div>
     <div class="tiles two hide" id="revm"></div>
+
+    <div class="card hide" id="moneyCard">
+      <div class="card-h">
+        <h2>순수익 (어림)</h2>
+        <span class="muted" id="moneyAt"></span>
+      </div>
+      <div id="money"></div>
+    </div>
 
     <div class="card">
       <div class="card-h">
@@ -537,6 +556,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     if (!data || data.ok !== true) { setCode(""); memCode = ""; showLogin("코드가 맞지 않아요."); return; }
     $("login").classList.add("hide"); $("main").classList.remove("hide"); $("reload").classList.remove("hide");
     render(data);
+    loadMoney(key, tok);    // 순수익 칸 (339단계 서버, 없으면 칸을 숨김)
     loadOps(key, tok);      // 운영 점검 칸 (220단계 서버, 없으면 칸을 숨김)
     loadGeo(key, tok);      // 나라별 플레이어 칸 (221단계 서버, 없으면 칸을 숨김)
     loadAb(key, tok);       // A/B 비교 칸 (313단계 서버, 없으면 칸을 숨김)
@@ -1102,6 +1122,83 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       drawAb(data && data.ok === true ? data : null);
     } catch (e) {
       drawAb(null);
+    }
+  }
+
+  // 순수익 (339단계 서버 dash_money, 사용자 12-22 '구글플레이스토어, 애플앱스토어, 구글admob 합친 수익과 내가 … 사용하는 광고비용, github … supabase …
+  //   claude … gpt구독료 … 대시보드에 넣어서 순수익이 얼마인지 알수있나? 서버 부하 안걸리는선에서 정확하진 않아도돼' → '만들어 줘'):
+  // 결제 = 위 '○월 매출' 과 같은 숫자 (months) 에서 스토어 수수료 15% 와 부가세 10% 를 뺀 것. 서버는 비용 표 몇 줄만 돌려줌 (결제를 다시 안 셈).
+  // 광고비 · AdMob = 3일마다 도는 광고 점검 작업이 적은 값 + 그 뒤로는 하루 평균(rate) 으로 어림. 구독료는 한 달치를 그대로 뺌.
+  // 소득세 · 사무실 · 스토어 연회비는 안 뺌
+  const URL_MONEY = URL_RPC.replace("dash_stats", "dash_money");
+  const IAP_KEEP = 0.85 / 1.1;
+  const DAY_MS = 864e5;
+  function moneyMonth(data, months, key) {
+    const y = +key.slice(0, 4), mo = +key.slice(5);
+    const ms = Date.UTC(y, mo - 1, 1) - 9 * 3600e3, me = Date.UTC(y, mo, 1) - 9 * 3600e3;      // 한국 시간 달의 처음 · 끝
+    const now = Date.parse(data.now), end = Math.min(now, me);
+    const prevKey = mo === 1 ? (y - 1) + "-12" : y + "-" + String(mo - 1).padStart(2, "0");
+    const find = (m, k) => data.rows.find((r) => r.m === m && r.k === k);
+    const run = (k) => {      // 날마다 느는 돈
+      const r = find(key, k);
+      if (r) return Number(r.amt) + Number(r.rate || 0) * Math.max(0, (end - Date.parse(r.at)) / DAY_MS);
+      const p = find(prevKey, k);      // 새 달 첫 기록 전 = 지난 달 하루 평균으로
+      return p && p.rate ? Number(p.rate) * (end - ms) / DAY_MS : 0;
+    };
+    const keep = (k) => {      // 바꿀 때까지 이어지는 값 (구독료 · 환율). 줄은 달 순서로 옴
+      const a = data.rows.filter((r) => r.k === k && r.m <= key);
+      return a.length ? Number(a[a.length - 1].amt) : 0;
+    };
+    const usd = keep("usdkrw"), gh = find(key, "github");
+    const o = {
+      iap: Number((months.find((r) => r.m === key) || {}).krw || 0) * IAP_KEEP,
+      admob: run("admob") * usd,
+      google: -run("google_ads"), meta: -run("meta_ads"),
+      claude: -keep("claude") * usd, gpt: -keep("gpt"), supabase: -keep("supabase") * usd, github: gh ? -Number(gh.amt) * usd : 0
+    };
+    o.net = Object.values(o).reduce((a, b) => a + b, 0);
+    return o;
+  }
+  function man(n) {      // 만 단위로 어림, 나간 돈은 앞에 −
+    const a = Math.abs(n), s = n < 0 ? "−" : "";
+    return a < 1 ? "0원" : a < 10000 ? s + fmt(Math.round(a / 100) * 100) + "원" : s + fmt(Math.round(a / 1e4)) + "만원";
+  }
+  function drawMoney(data, months) {
+    const ok = !!(data && Array.isArray(data.rows) && data.rows.length && Array.isArray(months));
+    $("moneyCard").classList.toggle("hide", !ok);
+    if (!ok) return;
+    const k = new Date(Date.parse(data.now) + 9 * 3600e3), y = k.getUTCFullYear(), m = k.getUTCMonth() + 1;
+    const ym = (a, b) => a + "-" + String(b).padStart(2, "0");
+    const cur = ym(y, m), prev = m === 1 ? ym(y - 1, 12) : ym(y, m - 1);
+    const keys = (prev >= "2026-11" ? [prev] : []).concat(cur);
+    const cols = keys.map((key) => moneyMonth(data, months, key));
+    const head = keys.map((key, i) => "<th>" + Number(key.slice(5)) + "월" + (key === cur ? " (오늘까지)" : "") +
+      '<b class="' + (cols[i].net < 0 ? "minus" : "") + '">' + esc(man(cols[i].net)) + "</b></th>").join("");
+    const rows = [["iap", "구글 · 애플 결제", "수수료 · 부가세 뺌"], ["admob", "AdMob 광고 수익"], ["google", "구글 광고비"], ["meta", "메타 광고비"],
+      ["claude", "Claude"], ["gpt", "GPT"], ["supabase", "Supabase"], ["github", "GitHub"]];
+    $("money").innerHTML = '<table class="moneytbl"><thead><tr><th></th>' + head + "</tr></thead><tbody>" + rows.map((r) =>
+      "<tr><td>" + esc(r[1]) + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + "</td>" +
+      cols.map((c) => '<td class="' + (Math.abs(c[r[0]]) < 1 ? "zero" : "") + '">' + esc(man(c[r[0]])) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+    // 광고 숫자를 마지막으로 적은 날. 5일 넘게 안 적혔으면 (작업이 못 돌았으면) 주황
+    const ats = data.rows.filter((r) => r.k === "google_ads" || r.k === "meta_ads" || r.k === "admob").map((r) => Date.parse(r.at));
+    const last = ats.length ? Math.max.apply(null, ats) : 0;
+    const d9 = new Date(last + 9 * 3600e3), late = last && Date.parse(data.now) - last > 5 * DAY_MS;
+    $("moneyAt").textContent = last ? "광고 숫자 " + String(d9.getUTCMonth() + 1).padStart(2, "0") + "." + String(d9.getUTCDate()).padStart(2, "0") + " 확인" : "";
+    $("moneyAt").className = "muted" + (late ? " late" : "");
+  }
+  async function loadMoney(key, tok) {
+    const months = lastData && lastData.months;
+    try {
+      const r = await fetch(URL_MONEY, {
+        method: "POST",
+        headers: Object.assign({ apikey: key, "Content-Type": "application/json" },
+          key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
+        body: JSON.stringify({ p_code: tok })
+      });
+      const data = r.ok ? await r.json() : null;      // 옛 서버 = 404 (함수 없음)
+      drawMoney(data && data.ok === true ? data : null, months);
+    } catch (e) {
+      drawMoney(null);
     }
   }
 
