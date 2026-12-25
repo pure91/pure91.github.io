@@ -47,12 +47,17 @@ const ICON_APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff
 
 const ICON_CHAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.6 3.4 6.1L4.6 21l4.3-2.4c1 .3 2 .4 3.1.4 5.5 0 10-3.6 10-8s-4.5-8-10-8Z"/><circle cx="8" cy="11" r="1.4" fill="#029F48"/><circle cx="12" cy="11" r="1.4" fill="#029F48"/><circle cx="16" cy="11" r="1.4" fill="#029F48"/></svg>';
 
+// Links shared from the game (/ja/?utm_source=share …): the utm_* tags go on to Google Play as the install referrer, same as /go/ (Play Console → acquisition by UTM).
+// Read once at load: switching the language drops the query from the address.
+const UTM = (location.search.match(/[?&]utm_[a-z]+=[^&#]*/g) || []).map(s => s.slice(1)).join('&');
+const PLAY_REF = UTM ? '&referrer=' + encodeURIComponent(UTM) : '';
+
 function badges(t, lang) {
   const hl = lang.replace('-', '_');
   const b = (live, href, icon, small, name) => live
     ? `<a class="badge" href="${href}" target="_blank" rel="noopener">${icon}<span><small>${small}</small><b>${name}</b></span></a>`
     : `<span class="badge off">${icon}<span><small>${small}</small><b>${name}</b></span><span class="soon">${t.soon}</span></span>`;
-  const html = b(STORE.live.play, `${STORE.play}&hl=${hl}`, ICON_PLAY, 'GET IT ON', 'Google Play') + b(STORE.live.ios, STORE.iosFront[lang] ? STORE.ios.replace('.com/', `.com/${STORE.iosFront[lang]}/`) : STORE.ios, ICON_APPLE, 'Download on the', 'App Store');
+  const html = b(STORE.live.play, `${STORE.play}&hl=${hl}${PLAY_REF}`, ICON_PLAY, 'GET IT ON', 'Google Play') + b(STORE.live.ios, STORE.iosFront[lang] ? STORE.ios.replace('.com/', `.com/${STORE.iosFront[lang]}/`) : STORE.ios, ICON_APPLE, 'Download on the', 'App Store');
   const lounge = lang === 'ko'
     ? `<span class="badge-break" aria-hidden="true"></span><a class="badge lounge" href="${LOUNGE}" target="_blank" rel="noopener">${ICON_CHAT}<span><small>공략 · 길드 모집 · 쿠폰 소식</small><b>네이버 공식 라운지</b></span></a>`
     : '';
