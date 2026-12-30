@@ -31,15 +31,21 @@
   // ad links (/go/?utm_source=meta&…): the utm_* tags go on to Play as the install referrer (Play Console → acquisition by UTM)
   var tags = (location.search.match(/[?&]utm_[a-z]+=[^&#]*/g) || []).map(function (s) { return s.slice(1); }).join('&');
   var ref = tags ? '&referrer=' + encodeURIComponent(tags) : '';
-  if (ref) document.addEventListener('DOMContentLoaded', function () {
+  // iPhone: App Store campaign link (App Store Connect → Analytics → Campaigns). ct = utm_campaign of the ad link, 'go' without one (30 letters at most).
+  // PT = the provider number App Store Connect puts in its campaign links (public, part of every campaign link); empty = no tag
+  var PT = '129658830';
+  var ct = ((location.search.match(/[?&]utm_campaign=([^&#]*)/) || [])[1] || 'go').replace(/%[0-9a-f]{2}/gi, '_').replace(/[^\w.-]/g, '_').slice(0, 30);
+  var ios_ref = PT ? '?pt=' + PT + '&ct=' + ct + '&mt=8' : '';
+  if (ref || ios_ref) document.addEventListener('DOMContentLoaded', function () {
     var a = document.querySelector('a[href^="https://play.google.com"]'); if (a) a.href += ref;
+    var b = document.querySelector('a[href^="https://apps.apple.com"]'); if (b) b.href += ios_ref;
   });
   if (android || ios) {
     // coming back from the store (back button / tab switch) shows the buttons instead of jumping to the store again
     try { if (sessionStorage.getItem('go-store')) return; sessionStorage.setItem('go-store', '1'); } catch (e) {}
   }
   if (android) location.replace(ref ? "intent://details?id=com.squirrelsheriff.idle" + ref + '#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent("https://play.google.com/store/apps/details?id=com.squirrelsheriff.idle&hl=ko" + ref) + ';end' : "intent://details?id=com.squirrelsheriff.idle#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.squirrelsheriff.idle%26hl%3Dko;end");
-  else if (ios) location.replace("https://apps.apple.com/kr/app/id6825570982");
+  else if (ios) location.replace("https://apps.apple.com/kr/app/id6825570982" + ios_ref);
   else location.replace('/ko/');
 })();
 </script>
