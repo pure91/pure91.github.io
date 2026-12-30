@@ -331,6 +331,12 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       <div id="siege"></div>
     </div>
 
+    <div class="card hide" id="srcCard">
+      <h2>안드로이드 신입이 온 길</h2>
+      <div class="muted" id="srcNote"></div>
+      <div id="src"></div>
+    </div>
+
     <div class="card">
       <h2 id="chartTitle">하루 새 플레이어</h2>
       <div class="legend"><span><i style="background:var(--s1)"></i>iOS</span><span><i style="background:var(--s2)"></i>Android</span></div>
@@ -561,6 +567,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     loadGeo(key, tok);      // 나라별 플레이어 칸 (221단계 서버, 없으면 칸을 숨김)
     loadAb(key, tok);       // A/B 비교 칸 (313단계 서버, 없으면 칸을 숨김)
     loadSiege(key, tok);    // 쟁탈전 칸 (327단계 서버, 없으면 칸을 숨김)
+    loadSrc(key, tok);      // 안드로이드 신입이 온 길 (389단계 서버, 없거나 아직 센 것이 없으면 칸을 숨김)
   }
 
   function tile(k, v, n, cls) {
@@ -1067,8 +1074,45 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     }
   }
 
+  // 안드로이드 신입이 온 길 (389단계 서버 dash_src, 사용자 12-30 '구글ads랑 메타ads말고 자연 orginic 유입인지 확인할방법있나' → '네 둘 다 넣어도 문제없으면 넣고'):
+  // 처음 깐 폰이 Play 에서 받은 설치 경로를 종류 하나로 바꿔 '수' 만 보냄 (이 기능이 든 앱부터). 신입 = 1-1 을 깬 폰, 설치 = 게임을 처음 켠 폰.
+  // 아이폰은 앱이 알 수 없어 App Store Connect 의 캠페인에서만 봄 (/go/ 링크의 꼬리표)
+  const URL_SRC = URL_RPC.replace("dash_stats", "dash_src");
+  const SRC_NAME = { gads: "구글 광고", meta: "메타 광고", org: "자연 (스토어에서 스스로)", link: "홈페이지 · 공유 링크 등", unknown: "모름" };
+  function drawSrc(g) {
+    const rows = (g && g.rows) || [];
+    $("srcCard").classList.toggle("hide", !rows.length);
+    if (!rows.length) return;
+    const by = {}, all = { t: 0, w: 0, i: 0 };
+    for (const r of rows) {      // unset (Play 가 '(not set)' 이라 함) · none (못 읽음) = 모름
+      const k = SRC_NAME[r.k] ? r.k : "unknown";
+      by[k] = by[k] || { t: 0, w: 0, i: 0 };
+      for (const f of ["t", "w", "i"]) { by[k][f] += r[f] || 0; all[f] += r[f] || 0; }
+    }
+    $("srcNote").textContent = "최근 7일 (오늘 포함, " + g.from + "부터 센 것) · 신입 = 1-1 을 깬 폰 · 설치 = 처음 켠 폰 · 새 앱으로 처음 깐 폰만 세요. 아이폰은 App Store Connect 에서 봐요";
+    const c = (n) => '<td class="' + (n ? "" : "zero") + '">' + fmt(n) + "</td>";
+    const line = (name, r, cls) => "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + esc(name) + "</td>" + c(r.t) + c(r.w) +
+      "<td>" + (all.w ? Math.round(r.w / all.w * 100) + "%" : "-") + "</td>" + c(r.i) + "</tr>";
+    $("src").innerHTML = '<div class="tbl-wrap"><table class="ptbl gtbl"><tr><th>온 길</th><th>오늘 <br>신입</th><th>7일 <br>신입</th><th>신입 <br>비율</th><th>7일 <br>설치</th></tr>' +
+      line("모두", all, "sum") + Object.keys(SRC_NAME).filter((k) => by[k]).map((k) => line(SRC_NAME[k], by[k], k === "unknown" ? "rest" : "")).join("") + "</table></div>";
+  }
+  async function loadSrc(key, tok) {
+    try {
+      const r = await fetch(URL_SRC, {
+        method: "POST",
+        headers: Object.assign({ apikey: key, "Content-Type": "application/json" },
+          key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}),
+        body: JSON.stringify({ p_code: tok })
+      });
+      const data = r.ok ? await r.json() : null;      // 옛 서버 = 404 (함수 없음)
+      drawSrc(data && data.ok === true ? data : null);
+    } catch (e) {
+      drawSrc(null);
+    }
+  }
+
   // A/B 비교 (313단계 서버 dash_ab, 사용자 12-17 '네, 둘 다'): 새 계정 반반 시험마다 a / b 쪽 비율.
-  // 서버가 1시간에 한 번 세어 둔 것만 읽음 (저장을 풀어야 해서 약 1초 → 페이지가 부를 때 계산하지 않음).
+  // 서버가 하루 세 번 (한국 0:23 · 8:23 · 16:23, 388단계. 그 전에는 1시간마다) 세어 둔 것만 읽음 (저장을 다 풀어야 해서 몇 초 → 페이지가 부를 때 계산하지 않음).
   // 굵은 칸 = 두 쪽 차이가 우연으로 보기 어려움 (두 비율 z 검정 |z| ≥ 1.96, 약 95%). '5분 안에 그만둠' 은 낮은 쪽이 좋음.
   const URL_AB = URL_RPC.replace("dash_stats", "dash_ab");
   const AB_TESTS = [
@@ -1083,7 +1127,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     const tests = g.tests || [];
     const have = AB_TESTS.filter((m) => tests.some((r) => r.t === m.t));
     const wait = AB_TESTS.filter((m) => !have.includes(m));
-    $("abNote").textContent = (g.at ? g.at + " 기준 (1시간마다 새로 셈) · " : "") + "어제 가입까지 · 다음 날 또 옴은 그저께 가입까지 · 시험 기기 · 순위에서 뺀 계정은 빼요" +
+    $("abNote").textContent = (g.at ? g.at + " 기준 (하루 세 번 새로 셈) · " : "") + "어제 가입까지 · 다음 날 또 옴은 그저께 가입까지 · 시험 기기 · 순위에서 뺀 계정은 빼요" +
       (wait.length ? " · " + wait.map((m) => m.name).join(" · ") + "은 다음 업데이트 뒤 새 계정부터 모여요" : "");
     const pct = (k, r) => { const d = k === "d1" ? r.dn : r.n; return d ? r[k] / d : null; };
     $("ab").innerHTML = have.map((m) => {
