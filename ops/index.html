@@ -797,10 +797,11 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
   //   맨 밑 '서버 상태' 칸은 빼고 그 숫자 (게임 저장 · 점검 모드 · 강제 업데이트 기준) 는 '서버 · DB' 줄로.
   // 옛 서버 (220 전) 면 함수가 없어 칸을 숨김
   const URL_OPS = URL_RPC.replace("dash_stats", "dash_ops");
-  const WHY = { jump: "첫 기록이 크게 뜀 (저장 이어받기)", young: "너무 빨리 오름", behind: "저장이 순위 기록보다 뒤", nosave: "저장 없음",
-    shape: "저장 모양 이상", short: "플레이 시간 짧음", hidden: "숨긴 기록 있음", flag: "저장 깃발", dev: "개발 계정", fast: "구간을 너무 빨리 지남" };
+  // 까닭은 짧은 이름만 (이 파일은 누구나 볼 수 있음)
+  const WHY = { jump: "첫 기록", young: "오른 속도", behind: "저장 차이", nosave: "저장 없음",
+    shape: "저장 모양", short: "플레이 시간", hidden: "숨긴 기록", flag: "저장 깃발", dev: "개발 계정", fast: "구간 속도" };
   const SEAT = { "1": "1등", "2": "2등", "3": "3등", t: "위 10%", x: "위 10%", g: "무한 목표", "-": "자리 밖" };
-  // 까닭의 짧은 이름만 (이 파일은 누구나 볼 수 있음: 자세한 글과 숫자는 서버가 코드를 확인하고 줌)
+  // 미지의 세계: 자세한 글과 숫자는 서버가 코드를 확인하고 줌
   const UWWHY = { class: "전직", level: "레벨", weak: "힘", gear: "장비", forge: "대장간", inf: "신화 ∞", pace: "진도", mate: "동료", over: "장비 값", item: "장비 종류", jar: "저금통",
     moved: "장비 주인", raid: "토벌", rule: "처치 수", jump: "하루 진도", speed: "속도", refund: "환불", back: "저장" };
   const uwWhy = (s) => String(s || "-").replace(/[a-z]+/g, (k) => UWWHY[k] || k);
@@ -821,9 +822,9 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     pay_missing: ["결제했는데 게임에 지급 기록이 없는 주문 {n}건", "상품을 못 받았을 수 있어요 → 확인 요청"],
     refund_spike: ["하루 환불 {n}건", "아래 '환불' 칸에서 같은 상품 · 같은 사람이 몰렸는지 보기"],
     price_missing: ["매출 표에 가격이 없는 상품 {n}개", "그 상품 매출이 0원으로 빠져요 → 가격표 추가 요청"],
-    gem_spike: ["우편 · 결제로 설명 안 되는 보석이 크게 는 계정 {n}명", "부정일 수 있어요 → 확인 요청"],
-    pull_spike: ["하루 뽑기가 1,500번 넘게 는 계정 {n}명", "부정일 수 있어요 → 확인 요청"],
-    stage_spike: ["하루 350 스테이지 넘게 오른 계정 {n}명", "결제 · 개척 덕이면 정상 · 할 일 없음"],
+    gem_spike: ["보석을 살펴볼 계정 {n}명", "→ 확인 요청"],
+    pull_spike: ["뽑기를 살펴볼 계정 {n}명", "→ 확인 요청"],
+    stage_spike: ["스테이지가 많이 오른 계정 {n}명", "대개 정상 · 할 일 없음"],
     uw_cheat: ["미지의 세계 의심 계정 {n}명", "→ 숨길지 풀지 확인 요청"],
     uw_ticket: ["미지 뽑기권을 살펴볼 계정 {n}명", "→ 확인 요청"],
     uw_recheck: ["", "→ 확인 요청 (급하지 않음)"],
@@ -833,7 +834,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     signup_spike: ["", "광고 · 소개 덕이면 좋은 일 · 할 일 없음", "info"],
     active_drop: ["", "버그 · 서버 · 업데이트 문제일 수 있어요 → 확인 요청"],
     pace_shift: ["", "밸런스 참고 · 할 일 없음"],
-    top_young: ["가입 7일 안 된 계정이 순위 위 10 안에 {n}명", "결제가 많으면 대개 정상 · 결제 없으면 확인 요청"],
+    top_young: ["꼭대기에 새로 온 계정 {n}명", "대개 정상 · 이상하면 확인 요청"],
     top_why: ["", "할 일 없음 (지도 동상에서만 빠짐)"],
     db_size: ["", "디스크를 늘릴 때예요 (비용 듦) → 결정 필요"],
     db_conn: ["", "컴퓨팅을 한 단계 올릴 때예요 (비용 듦) → 결정 필요"],
@@ -944,7 +945,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       const pay = lg.mode !== "hold", days = lg.days || [];
       const next = days.map((x) => x.closes).filter(Boolean).sort()[0];
       status.league = next ? "다음 마감 " + kstOf(next) : "열린 리그 없음";
-      let s = kv("의심 신호가 있어도", pay ? "보상은 제때 · 확인 줄만 남김" : "보상 보류 뒤 확인");
+      let s = kv("보상 방식", pay ? "제때" : "확인 뒤");
       s += days.map((x) => kv("동기 " + kstOf(x.day, true) + " (" + fmt(x.n) + "명)", "마감 " + kstOf(x.closes) + " · 상 " + fmt(x.seats) + "자리")).join("");
       s += (lg.risk || []).map((r) => row(esc(lname(r)) + " · " + (SEAT[r.seat] || r.seat) + " · " + who(r),
         r.over ? ' <span class="pill bad">한도 넘음 · 빠짐</span>' : r.hard ? ' <span class="pill bad">마감 때 빠짐</span>' :
@@ -981,7 +982,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       body.econ = (e.mail_24h ? kv("하루 받은 우편 보석 (평소 하루)", fmt(e.mail_24h.gems) + " (" + fmt((e.mail_7d_avg || {}).gems) + ")") : "") +
         (e.held ? kv("가진 보석: 보통 · 위 10% · 위 1% · 최대", [h.gems_p50, h.gems_p90, h.gems_p99, h.gems_max].map((v) => (has(v) ? fmt(Math.round(v)) : "-")).join(" · ")) : "") +
         (rep.flags ? kv("제한 중인 계정 (지난 하루 새로)", fmt(rep.flags.open) + " (" + fmt(rep.flags.new_24h) + ")") : "") +
-        spk(sp.gems, "설명 안 되는 보석", (r) => "+" + fmt(Math.round(r.unexplained)) + " (우편 " + fmt(r.mail_gems) + ")") +
+        spk(sp.gems, "보석", (r) => "+" + fmt(Math.round(r.unexplained)) + " (우편 " + fmt(r.mail_gems) + ")") +
         spk(sp.pulls, "하루 뽑기", (r) => "+" + fmt(r.d_pulls)) + spk(sp.stage, "하루 스테이지", (r) => "+" + fmt(r.d_stage) + " → " + esc(stageName(r.stage))) +
         (uw.list ? kv("미지의 세계 의심 · 저절로 숨긴 계정", fmt(uw.ask) + " · " + fmt(uw.auto), uw.ask > 0) : "") +
         (uw.list || []).map((r) => row(who(r) + " · 미지 " + fmt(r.zone) + "구역 (" + fmt(r.day) + "일째)", r.auto ? ' <span class="pill">숨김</span>' : ' <span class="pill warn">살펴보기</span>',
@@ -1006,7 +1007,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       body.top = st.map((r) => kv(r.rank + "위 " + nt(r), esc(stageName(r.score)) +
         (has(r.d1) ? " · 하루 +" + fmt(r.d1) : "") + " · 결제 " + fmt(r.buys) + " · 가입 " + fmt(Math.floor(r.age_d)) + "일" +
         ((r.why || []).length ? " · " + esc(whyText(r.why)) : ""), (r.why || []).length > 0)).join("") +
-        (tp.young || []).map((r) => row(who(r) + " · " + (r.board === "power" ? "전투력" : "스테이지") + " " + r.rank + "위", ' <span class="pill warn">가입 7일 안</span>',
+        (tp.young || []).map((r) => row(who(r) + " · " + (r.board === "power" ? "전투력" : "스테이지") + " " + r.rank + "위", ' <span class="pill warn">새 계정</span>',
           ["가입 " + esc(r.age_d) + "일 · 결제 " + fmt(r.buys) + "건"])).join("");
     }
     // 서버 · DB: 게임 저장 · 점검 모드 · 연결은 dash_stats (60초마다), 크기 · 쿼리 시간 · 예약 작업은 밤 점검
