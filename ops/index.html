@@ -115,7 +115,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-2); margin: -4px 0 6px; }
-.srow + .srow { margin-top: 14px; }
+.srow + .srow, #src .muted + .srow { margin-top: 14px; }
 .srow .st { font-size: 14px; }
 .srow .sbar { display: flex; gap: 2px; height: 12px; margin: 6px 0; border-radius: 4px; overflow: hidden; background: var(--grid); }
 .srow .sbar i { min-width: 3px; }
@@ -339,7 +339,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     </div>
 
     <div class="card hide" id="srcCard">
-      <h2>안드로이드 신입, 어디서 왔나</h2>
+      <h2>신입, 어디서 왔나</h2>
       <div id="src"></div>
     </div>
 
@@ -1082,33 +1082,38 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
 
   // 안드로이드 신입이 온 길 (389단계 서버 dash_src, 사용자 12-30 '구글ads랑 메타ads말고 자연 orginic 유입인지 확인할방법있나' → '네 둘 다 넣어도 문제없으면 넣고'):
   // 처음 깐 폰이 Play 에서 받은 설치 경로를 종류 하나로 바꿔 '수' 만 보냄 (이 기능이 든 앱부터). 신입 = 1-1 을 깬 폰, 설치 = 게임을 처음 켠 폰.
-  // 아이폰은 앱이 알 수 없어 App Store Connect 의 캠페인에서만 봄 (/go/ 링크의 꼬리표)
+  // 아이폰은 앱이 알 수 없어, 애플이 날마다 만드는 보고서의 '처음 내려받은 사람' 수를 하루 한 번 적어 둔 것 (401단계 g.ios, 사용자 12-31 '네, 넣어요'). 이틀 늦고 오늘은 없음
   const URL_SRC = URL_RPC.replace("dash_stats", "dash_src");
   // 사용자 12-31 '자연유입보는 표가 보기가 어렵게 생겨서 이해가 잘안가네' → 표 대신 오늘 · 최근 7일 한 줄씩. 구글 · 메타는 '광고' 하나로 (메타 광고는 아이폰만)
   const SRC_KIND = [["ad", "광고", "var(--s1)"], ["org", "자연", "var(--good)"], ["link", "링크", "var(--s2)"], ["unknown", "모름", "var(--text-3)"]];
   const SRC_OF = { gads: "ad", meta: "ad", org: "org", link: "link" };      // unset (Play 가 '(not set)' 이라 함) · none (못 읽음) = 모름
+  const SRC_IOS = [["org", "자연", "var(--good)"], ["link", "광고 · 링크", "var(--s1)"], ["unknown", "모름", "var(--text-3)"]];      // 메타 광고는 다른 앱에서 넘어온 것이라 '링크' 와 못 나눔
   const SRC_MIN = 10;      // 이보다 적게 셌으면 비율이 뜻이 없음 (한 명이면 '자연 100%')
   function drawSrc(g) {
-    const rows = (g && g.rows) || [];
-    $("srcCard").classList.toggle("hide", !rows.length);
-    if (!rows.length) return;
+    const rows = (g && g.rows) || [], ios = g && g.ios;
+    $("srcCard").classList.toggle("hide", !rows.length && !(g && "ios" in g));      // 옛 서버는 ios 칸이 없음
     const sum = { t: {}, w: {} }, all = { t: 0, w: 0 };
     for (const r of rows) {
       const k = SRC_OF[r.k] || "unknown";
       for (const f of ["t", "w"]) { sum[f][k] = (sum[f][k] || 0) + (r[f] || 0); all[f] += r[f] || 0; }
     }
-    if (all.w < SRC_MIN) {
-      $("src").innerHTML = '<div class="muted">아직 ' + fmt(all.w) + "명만 셌어요. 새 앱을 처음 깐 사람부터 세고, " + SRC_MIN + "명이 넘으면 보여요.</div>";
-      return;
-    }
-    const line = (name, f) => {
-      const on = SRC_KIND.filter((x) => x[0] !== "link" || sum[f].link);      // 링크로 온 사람이 없으면 안 적음
+    const line = (name, f, kinds) => {
+      const on = (kinds || SRC_KIND).filter((x) => x[0] !== "link" || kinds || sum[f].link);      // 안드로이드는 링크로 온 사람이 없으면 안 적음
       return '<div class="srow"><div class="st">' + name + " <b>" + fmt(all[f]) + '</b>명</div><div class="sbar">' +
         on.filter((x) => sum[f][x[0]]).map((x) => '<i style="flex:' + sum[f][x[0]] + ";background:" + x[2] + '"></i>').join("") + '</div><div class="sl">' +
         on.map((x) => { const n = sum[f][x[0]] || 0; return '<span><i style="background:' + x[2] + '"></i>' + x[1] + " <b>" + fmt(n) + "</b>" +
           (all[f] ? '<span class="pct">' + Math.round(n / all[f] * 100) + "%</span>" : "") + "</span>"; }).join("") + "</div></div>";
     };
-    $("src").innerHTML = line("오늘 신입", "t") + line("최근 7일 신입", "w");
+    let html = all.w < SRC_MIN
+      ? '<div class="muted">안드로이드: 아직 ' + fmt(all.w) + "명만 셌어요. 새 앱을 처음 깐 사람부터 세고, " + SRC_MIN + "명이 넘으면 보여요.</div>"
+      : line("안드로이드 오늘", "t") + line("안드로이드 최근 7일", "w");
+    if (ios) {
+      sum.i = { org: +ios.org || 0, link: +ios.link || 0, unknown: +ios.unknown || 0 };
+      all.i = sum.i.org + sum.i.link + sum.i.unknown;
+      html += line("아이폰 " + (ios.days < 7 ? +ios.days + "일" : "7일") + " 다운로드", "i", SRC_IOS.filter((x) => x[0] !== "unknown" || sum.i.unknown)) +
+        '<div class="muted">' + esc(ios.from + " ~ " + ios.to) + " · " + (ios.late > 6 ? "애플 숫자가 " + (+ios.late) + "일 전에서 멈췄어요." : "애플 숫자라 이틀쯤 늦어요.") + "</div>";
+    } else if (g && "ios" in g) html += '<div class="muted">아이폰: 애플의 첫 보고서를 기다리고 있어요.</div>';
+    $("src").innerHTML = html;
   }
   async function loadSrc(key, tok) {
     try {
