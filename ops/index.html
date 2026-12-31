@@ -800,6 +800,11 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
   const WHY = { jump: "첫 기록이 크게 뜀 (저장 이어받기)", young: "너무 빨리 오름", behind: "저장이 순위 기록보다 뒤", nosave: "저장 없음",
     shape: "저장 모양 이상", short: "플레이 시간 짧음", hidden: "숨긴 기록 있음", flag: "저장 깃발", dev: "개발 계정", fast: "구간을 너무 빨리 지남" };
   const SEAT = { "1": "1등", "2": "2등", "3": "3등", t: "위 10%", x: "위 10%", g: "무한 목표", "-": "자리 밖" };
+  // 까닭의 짧은 이름만 (이 파일은 누구나 볼 수 있음: 자세한 글과 숫자는 서버가 코드를 확인하고 줌)
+  const UWWHY = { class: "전직", level: "레벨", weak: "힘", gear: "장비", forge: "대장간", inf: "신화 ∞", pace: "진도", mate: "동료", over: "장비 값", item: "장비 종류", jar: "저금통",
+    moved: "장비 주인", raid: "토벌", rule: "처치 수", jump: "하루 진도", speed: "속도", refund: "환불", back: "저장" };
+  const uwWhy = (s) => String(s || "-").replace(/[a-z]+/g, (k) => UWWHY[k] || k);
+  const GUNWHY = { gun_l: "전설의 총", gun_t: "쌍별 총", shard: "총 조각", stone: "깨움돌" };
   function kstOf(iso, dateOnly) {
     const t = Date.parse(iso || "");
     if (isNaN(t)) return iso ? String(iso).slice(5, 10) : "-";      // 날짜만 온 값 (2026-12-03) 은 MM-DD
@@ -809,7 +814,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
   }
   const AREAS = [["league", "리그 보상"], ["pay", "결제 지급"], ["econ", "재화 · 급증"], ["growth", "가입 · 접속"], ["top", "꼭대기"], ["server", "서버 · DB"]];
   const areaOf = (c) => (/^league/.test(c) ? "league" : /^(pay|refund|price)/.test(c) ? "pay" :
-    /^(gem|pull|stage_spike|economy|snap|flag)/.test(c) ? "econ" : /^(signup|active|pace|growth)/.test(c) ? "growth" : /^top/.test(c) ? "top" : "server");
+    /^(gem|pull|stage_spike|economy|snap|flag|uw|gun|exp)/.test(c) ? "econ" : /^(signup|active|pace|growth)/.test(c) ? "growth" : /^top/.test(c) ? "top" : "server");
   // 밤 점검 경고 코드 → [제목 ({n} = 개수, 비면 서버 문장 그대로), 할 일, 단계를 바꿀 때만 'info' 등]
   const ACT = {
     league_mail_gap: ["", "결과 우편이 덜 갔을 수 있어요 → 바로 확인 요청"],
@@ -819,6 +824,11 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     gem_spike: ["우편 · 결제로 설명 안 되는 보석이 크게 는 계정 {n}명", "부정일 수 있어요 → 확인 요청"],
     pull_spike: ["하루 뽑기가 1,500번 넘게 는 계정 {n}명", "부정일 수 있어요 → 확인 요청"],
     stage_spike: ["하루 350 스테이지 넘게 오른 계정 {n}명", "결제 · 개척 덕이면 정상 · 할 일 없음"],
+    uw_cheat: ["미지의 세계 의심 계정 {n}명", "→ 숨길지 풀지 확인 요청"],
+    uw_ticket: ["미지 뽑기권을 살펴볼 계정 {n}명", "→ 확인 요청"],
+    uw_recheck: ["", "→ 확인 요청 (급하지 않음)"],
+    gun_ask: ["총을 살펴볼 계정 {n}명", "→ 부정인지 확인 요청"],
+    exp_fast: ["빈손 원정을 살펴볼 계정 {n}명", "→ 순위에서 숨길지 확인 요청"],
     flag_buyer: ["결제한 계정에 새 깃발 {n}명", "아래 '자동 제한된 계정' 칸에서 잘못 걸렸는지 보기 → 이상하면 확인 요청"],
     signup_spike: ["", "광고 · 소개 덕이면 좋은 일 · 할 일 없음", "info"],
     active_drop: ["", "버그 · 서버 · 업데이트 문제일 수 있어요 → 확인 요청"],
@@ -875,10 +885,13 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       const lh = hoursSince(d.live_at);
       if (d.live && lh !== null && lh > 1.25) add("err", "league", "리그 미리 보기가 " + fmt(Math.floor(lh)) + "시간째 멈춤", "리그 마감 예약 작업이 멈췄을 수 있어요 → 바로 확인 요청");
     }
-    const warns = (rep && rep.warn) || [];
+    const warns = (rep && rep.warn) || [], uw = d.uw || (rep && rep.uw) || {}, guns = (rep && rep.guns) || {}, exp = (rep && rep.exp) || {};
+    const uwAsk = (uw.list || []).filter((r) => !r.auto).map((r) => nt(r) + " " + r.zone + "구역 (" + uwWhy(r.why) + ")");
+    if (d.uw && d.uw.ask > 0) add("warn", "econ", ACT.uw_cheat[0].replace("{n}", fmt(d.uw.ask)), ACT.uw_cheat[1], uwAsk);      // 지금 목록이 있으면 밤 점검의 같은 줄은 건너뜀
     for (const w of warns) {
       const code = String(w.code || "");
       if (lg && /^league_(due|hold|risk|over|paid_out)$/.test(code)) continue;
+      if (code === "uw_cheat" && d.uw) continue;
       if (code === "ops_log_err" && has(d.log_err_24h)) continue;      // 아래에서 지금 숫자로
       const a = ACT[code] || (/_failed$/.test(code) ? ["", "밤 점검 일부가 돌지 못했어요 → 확인 요청"] : null);
       const sev = (a && a[2]) || (code === "db_busy" && w.sev === "info" ? "info" : w.sev) || "info";
@@ -893,6 +906,9 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
         code === "stage_spike" ? spk(sp.stage, (r) => "+" + fmt(r.d_stage)) :
         code === "top_young" ? (tp.young || []).map((r) => nt(r) + " (가입 " + r.age_d + "일 · 결제 " + fmt(r.buys) + "건)") :
         code === "flag_buyer" ? (((rep.flags || {}).new_24h_buyers) || []).map((r) => "#" + r.tag + " (" + (r.reasons || []).join(", ") + ")") :
+        code === "uw_cheat" ? uwAsk :
+        code === "gun_ask" ? (guns.list || []).map((r) => nt(r) + " (" + (r.why || []).map((k) => GUNWHY[k] || k).join(" · ") + ")") :
+        code === "exp_fast" ? (exp.list || []).map((r) => nt(r) + " " + r.night + "밤 (거절 " + fmt(r.fast) + "번)") :
         code === "cron_failed" ? (cr.failed || []).map((f) => kstOf(f.at) + " " + (f.msg || "")) : [];
       add(sev, areaOf(code), title, act, list);
     }
@@ -959,14 +975,20 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
           ["결제 " + esc(kstOf(m.bought)) + " · 마지막 저장 " + esc(kstOf(m.save_at)) + " · " + esc(m.platform || "")])).join("");
 
       const nSpk = ["gems", "pulls", "stage"].reduce((a, k) => a + (sp[k] || []).filter((r) => !r.flagged).length, 0);
-      status.econ = nSpk ? "살펴볼 계정 " + fmt(nSpk) + "명" : "갑자기 는 계정 없음";
+      status.econ = nSpk + (uw.ask || 0) + (guns.n || 0) + (exp.n || 0) ? "살펴볼 계정 " + fmt(nSpk + (uw.ask || 0) + (guns.n || 0) + (exp.n || 0)) + "명" : "갑자기 는 계정 없음";
       const spk = (list, label, f) => (list || []).map((r) => row(who(r) + " · " + label + " " + f(r), r.flagged ? ' <span class="pill">이미 제한됨</span>' : ' <span class="pill warn">살펴보기</span>',
         [(r.orders > 0 ? "결제 " + fmt(r.orders) + "건" : "결제 없음") + " · 하루 플레이 " + esc(r.play_h) + "시간"])).join("");
       body.econ = (e.mail_24h ? kv("하루 받은 우편 보석 (평소 하루)", fmt(e.mail_24h.gems) + " (" + fmt((e.mail_7d_avg || {}).gems) + ")") : "") +
         (e.held ? kv("가진 보석: 보통 · 위 10% · 위 1% · 최대", [h.gems_p50, h.gems_p90, h.gems_p99, h.gems_max].map((v) => (has(v) ? fmt(Math.round(v)) : "-")).join(" · ")) : "") +
         (rep.flags ? kv("제한 중인 계정 (지난 하루 새로)", fmt(rep.flags.open) + " (" + fmt(rep.flags.new_24h) + ")") : "") +
         spk(sp.gems, "설명 안 되는 보석", (r) => "+" + fmt(Math.round(r.unexplained)) + " (우편 " + fmt(r.mail_gems) + ")") +
-        spk(sp.pulls, "하루 뽑기", (r) => "+" + fmt(r.d_pulls)) + spk(sp.stage, "하루 스테이지", (r) => "+" + fmt(r.d_stage) + " → " + esc(stageName(r.stage)));
+        spk(sp.pulls, "하루 뽑기", (r) => "+" + fmt(r.d_pulls)) + spk(sp.stage, "하루 스테이지", (r) => "+" + fmt(r.d_stage) + " → " + esc(stageName(r.stage))) +
+        (uw.list ? kv("미지의 세계 의심 · 저절로 숨긴 계정", fmt(uw.ask) + " · " + fmt(uw.auto), uw.ask > 0) : "") +
+        (uw.list || []).map((r) => row(who(r) + " · 미지 " + fmt(r.zone) + "구역 (" + fmt(r.day) + "일째)", r.auto ? ' <span class="pill">숨김</span>' : ' <span class="pill warn">살펴보기</span>',
+          [esc(uwWhy(r.why)), esc(r.txt)])).join("") +
+        (guns.list || []).map((r) => row(who(r) + " · " + esc((r.why || []).map((k) => GUNWHY[k] || k).join(" · ")), r.flagged ? ' <span class="pill">이미 제한됨</span>' : ' <span class="pill warn">살펴보기</span>',
+          [(r.paid ? "결제 있음" : "결제 없음") + " · 전설의 총 " + fmt(r.l_extra) + "/" + fmt(r.l_ok) + " · 쌍별 " + fmt(r.t) + "/" + fmt(r.t_ok) + " · 깨움돌 " + fmt(r.st) + "/" + fmt(r.st_ok)])).join("") +
+        (exp.list || []).map((r) => row(who(r) + " · 빈손 원정 " + fmt(r.night) + "밤", ' <span class="pill warn">살펴보기</span>', ["거절 " + fmt(r.fast) + "번 (가장 먼 " + fmt(r.fast_night) + "밤)"])).join("");
 
       const g = rep.growth || {}, last = (g.days || [])[(g.days || []).length - 1] || {};
       status.growth = "어제 가입 " + fmt(last.new) + " · 접속 " + (has(last.active) ? fmt(last.active) : "-");
