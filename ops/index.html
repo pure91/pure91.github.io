@@ -115,6 +115,13 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-2); margin: -4px 0 6px; }
+.srow + .srow { margin-top: 14px; }
+.srow .st { font-size: 14px; }
+.srow .sbar { display: flex; gap: 2px; height: 12px; margin: 6px 0; border-radius: 4px; overflow: hidden; background: var(--grid); }
+.srow .sbar i { min-width: 3px; }
+.srow .sl { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.srow .sl i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.srow .sl .pct { color: var(--text-3); font-size: 12px; margin-left: 3px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .tip {
   position: absolute; pointer-events: none; background: var(--text); color: var(--bg);
@@ -332,8 +339,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     </div>
 
     <div class="card hide" id="srcCard">
-      <h2>안드로이드 신입이 온 길</h2>
-      <div class="muted" id="srcNote"></div>
+      <h2>안드로이드 신입, 어디서 왔나</h2>
       <div id="src"></div>
     </div>
 
@@ -1078,23 +1084,31 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
   // 처음 깐 폰이 Play 에서 받은 설치 경로를 종류 하나로 바꿔 '수' 만 보냄 (이 기능이 든 앱부터). 신입 = 1-1 을 깬 폰, 설치 = 게임을 처음 켠 폰.
   // 아이폰은 앱이 알 수 없어 App Store Connect 의 캠페인에서만 봄 (/go/ 링크의 꼬리표)
   const URL_SRC = URL_RPC.replace("dash_stats", "dash_src");
-  const SRC_NAME = { gads: "구글 광고", meta: "메타 광고", org: "자연 (스토어에서 스스로)", link: "홈페이지 · 공유 링크 등", unknown: "모름" };
+  // 사용자 12-31 '자연유입보는 표가 보기가 어렵게 생겨서 이해가 잘안가네' → 표 대신 오늘 · 최근 7일 한 줄씩. 구글 · 메타는 '광고' 하나로 (메타 광고는 아이폰만)
+  const SRC_KIND = [["ad", "광고", "var(--s1)"], ["org", "자연", "var(--good)"], ["link", "링크", "var(--s2)"], ["unknown", "모름", "var(--text-3)"]];
+  const SRC_OF = { gads: "ad", meta: "ad", org: "org", link: "link" };      // unset (Play 가 '(not set)' 이라 함) · none (못 읽음) = 모름
+  const SRC_MIN = 10;      // 이보다 적게 셌으면 비율이 뜻이 없음 (한 명이면 '자연 100%')
   function drawSrc(g) {
     const rows = (g && g.rows) || [];
     $("srcCard").classList.toggle("hide", !rows.length);
     if (!rows.length) return;
-    const by = {}, all = { t: 0, w: 0, i: 0 };
-    for (const r of rows) {      // unset (Play 가 '(not set)' 이라 함) · none (못 읽음) = 모름
-      const k = SRC_NAME[r.k] ? r.k : "unknown";
-      by[k] = by[k] || { t: 0, w: 0, i: 0 };
-      for (const f of ["t", "w", "i"]) { by[k][f] += r[f] || 0; all[f] += r[f] || 0; }
+    const sum = { t: {}, w: {} }, all = { t: 0, w: 0 };
+    for (const r of rows) {
+      const k = SRC_OF[r.k] || "unknown";
+      for (const f of ["t", "w"]) { sum[f][k] = (sum[f][k] || 0) + (r[f] || 0); all[f] += r[f] || 0; }
     }
-    $("srcNote").textContent = "최근 7일 (오늘 포함, " + g.from + "부터 센 것) · 신입 = 1-1 을 깬 폰 · 설치 = 처음 켠 폰 · 새 앱으로 처음 깐 폰만 세요. 아이폰은 App Store Connect 에서 봐요";
-    const c = (n) => '<td class="' + (n ? "" : "zero") + '">' + fmt(n) + "</td>";
-    const line = (name, r, cls) => "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + esc(name) + "</td>" + c(r.t) + c(r.w) +
-      "<td>" + (all.w ? Math.round(r.w / all.w * 100) + "%" : "-") + "</td>" + c(r.i) + "</tr>";
-    $("src").innerHTML = '<div class="tbl-wrap"><table class="ptbl gtbl"><tr><th>온 길</th><th>오늘 <br>신입</th><th>7일 <br>신입</th><th>신입 <br>비율</th><th>7일 <br>설치</th></tr>' +
-      line("모두", all, "sum") + Object.keys(SRC_NAME).filter((k) => by[k]).map((k) => line(SRC_NAME[k], by[k], k === "unknown" ? "rest" : "")).join("") + "</table></div>";
+    if (all.w < SRC_MIN) {
+      $("src").innerHTML = '<div class="muted">아직 ' + fmt(all.w) + "명만 셌어요. 새 앱을 처음 깐 사람부터 세고, " + SRC_MIN + "명이 넘으면 보여요.</div>";
+      return;
+    }
+    const line = (name, f) => {
+      const on = SRC_KIND.filter((x) => x[0] !== "link" || sum[f].link);      // 링크로 온 사람이 없으면 안 적음
+      return '<div class="srow"><div class="st">' + name + " <b>" + fmt(all[f]) + '</b>명</div><div class="sbar">' +
+        on.filter((x) => sum[f][x[0]]).map((x) => '<i style="flex:' + sum[f][x[0]] + ";background:" + x[2] + '"></i>').join("") + '</div><div class="sl">' +
+        on.map((x) => { const n = sum[f][x[0]] || 0; return '<span><i style="background:' + x[2] + '"></i>' + x[1] + " <b>" + fmt(n) + "</b>" +
+          (all[f] ? '<span class="pct">' + Math.round(n / all[f] * 100) + "%</span>" : "") + "</span>"; }).join("") + "</div></div>";
+    };
+    $("src").innerHTML = line("오늘 신입", "t") + line("최근 7일 신입", "w");
   }
   async function loadSrc(key, tok) {
     try {
