@@ -511,7 +511,45 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     ["single_perm_buff", "부스터 영원히", "단품"],
     ["single_dig_auto", "자동 굴 파기", "단품"],
     ["single_auto_prestige", "자동 개척", "단품"],
-    ["set_all", "단품 7가지 전부", "단품"]
+    ["set_all", "단품 7가지 전부", "단품"],
+    // 12-05 ~ 01-01 새 상품: 이름은 data/shop.json · data/uw.json 그대로 (미지의 세계 상품은 앞에 '미지')
+    ["single_auto_prestige_plus", "자동 개척 플러스", "단품"],
+    ["single_auto_prestige_max", "자동 개척 맥스", "단품"],
+    ["lv_fund_1", "레벨 성장 펀드", "단품"],
+    ["uw_tickets_150", "미지 뽑기권 190장", "미지"],
+    ["uw_tickets_500", "미지 뽑기권 750장", "미지"],
+    ["uw_tickets_month", "미지 · 월간 꾸러미", "미지"],
+    ["uw_tickets_pass", "미지 뽑기 정기권", "미지"],
+    ["uw_ms_chapter", "미지 · 장 돌파 기념 꾸러미", "미지"],
+    ["uw_ms_chapter_l", "미지 · 장 돌파 기념 전설 꾸러미", "미지"],
+    ["uw_ms_class_2", "미지 · 2차 전직 기념 꾸러미", "미지"],
+    ["uw_ms_class_3", "미지 · 3차 전직 기념 꾸러미", "미지"],
+    ["uw_ms_class_4", "미지 · 4차 전직 기념 꾸러미", "미지"],
+    ["uw_ms_class_5", "미지 · 5차 전직 기념 꾸러미", "미지"],
+    ["uw_ms_class_6", "미지 · 6차 전직 기념 꾸러미", "미지"],
+    ["uw_pass_week", "미지 · 주간 뽑기 정기권", "미지"],
+    ["uw_starter", "미지 첫 걸음 꾸러미", "미지"],
+    ["uw_zone_pass", "미지 · 구역 돌파 패스", "미지"],
+    ["gun_x2", "쌍별 총", "월간"],
+    ["gun_l", "전설의 총", "월간"],
+    ["uw_galaxy", "미지 · 은하 상자", "미지"],
+    ["uw_myth_month", "미지 · 이달의 신화", "미지"],
+    ["uw_road_pass", "미지 · 신화의 길 패스", "미지"],
+    ["uw_mate_week", "미지 · 이번 주 동료", "미지"],
+    ["uw_key_s", "미지 · 별자리 열쇠 100개", "미지"],
+    ["uw_key_l", "미지 · 별자리 열쇠 600개", "미지"],
+    ["uw_guard_s", "미지 · 수호석 20개", "미지"],
+    ["uw_guard_l", "미지 · 수호석 120개", "미지"],
+    ["uw_ore_s", "미지 · 운석 조각 1,500개", "미지"],
+    ["uw_ore_l", "미지 · 운석 조각 9,000개", "미지"],
+    ["uw_wall_1", "미지 · 벽 돌파 특가 · 뽑기권 19장", "미지"],
+    ["uw_wall_2", "미지 · 벽 돌파 특가 · 뽑기권 50장", "미지"],
+    ["uw_wall_3", "미지 · 벽 돌파 특가 · 뽑기권 100장", "미지"],
+    ["uw_back", "미지 · 돌아온 보안관 특가 · 뽑기권 55장", "미지"],
+    ["wake_30", "깨움돌 30개", "깨움돌"],
+    ["wake_60", "깨움돌 60개", "깨움돌"],
+    ["wake_120", "깨움돌 120개", "깨움돌"],
+    ["wake_210", "깨움돌 210개", "깨움돌"]
   ];
   const CAT = new Map(CATALOG.map((r) => [r[0], r]));
   // 스토어 원본의 나라 코드: Apple 은 세 글자(USA), Google 은 두 글자(US)
@@ -533,6 +571,13 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
   const won = (n) => fmt(n) + "원";
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const product = (id) => (CAT.get(id) || [])[1] || id;
+  // 서버가 주는 'MM-DD …' 에는 해가 없어서 글자 순서로 세우면 1월이 12월보다 앞(옛날)이 됨 → 내일보다 뒤의 날짜는 지난해로 봄
+  function mdKey(md) {
+    const n = new Date(Date.now() + 33 * 3600e3), y = n.getUTCFullYear();      // 한국 시간 내일
+    const t = String(n.getUTCMonth() + 1).padStart(2, "0") + "-" + String(n.getUTCDate()).padStart(2, "0");
+    return (String(md).slice(0, 5) > t ? y - 1 : y) + "-" + md;
+  }
+  const byMd = (a, b) => { const x = mdKey(a), y = mdKey(b); return x < y ? -1 : x > y ? 1 : 0; };
 
   function getCode() { try { return localStorage.getItem(STORE) || ""; } catch (e) { return ""; } }
   function setCode(v) { try { v ? localStorage.setItem(STORE, v) : localStorage.removeItem(STORE); } catch (e) {} }
@@ -1188,7 +1233,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       });
       const cell = (k, r, arm) => { const v = pct(k, r); return '<td' + (win[k] === arm ? ' class="win"' : "") + ">" + (v === null ? "-" : Math.round(v * 1000) / 10 + "%") + "</td>"; };
       const row = (arm, label, r) => "<tr><td>" + arm.toUpperCase() + " · " + esc(label) + "</td><td>" + fmt(r.n) + "</td>" + AB_COLS.map(([k]) => cell(k, r, arm)).join("") + "</tr>";
-      const first = [A.first, B.first].filter(Boolean).sort()[0] || "", last = [A.last, B.last].filter(Boolean).sort().pop() || "";
+      const first = [A.first, B.first].filter(Boolean).sort(byMd)[0] || "", last = [A.last, B.last].filter(Boolean).sort(byMd).pop() || "";
       const few = Math.min(A.n || 0, B.n || 0) < 1000;
       return '<div class="ab-t"><h3>' + esc(m.name) + '</h3><div class="muted">' + esc((first ? first + " ~ " + last + " 가입" : "") +
         (few ? " · 한 쪽 1,000명쯤 모이면 믿을 만해요" : "") + (Object.keys(win).length ? " · 굵은 칸 = 우연으로 보기 어려운 차이" : "")) + "</div>" +
@@ -1311,7 +1356,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
       h += "<tr><td>" + fmt(r.grp) + "조</td><td>" + fmt(r.fought || 0) + " / " + fmt(r.guilds || 0) + "</td>" + c(r.people) + c(r.runs) + c(r.h1) +
         "<td>" + top + "</td></tr>";
     }
-    const last = groups.map((r) => r.last).filter(Boolean).sort().pop();
+    const last = groups.map((r) => r.last).filter(Boolean).sort(byMd).pop();
     $("siege").innerHTML = '<div class="tbl-wrap"><table class="ptbl gtbl siegetbl">' + h + "</table></div>" +
       (last ? '<div class="muted">마지막 판 ' + esc(last) + "</div>" : "");
   }
@@ -1488,7 +1533,7 @@ button.small { font-size: 13px; padding: 5px 11px; border-radius: 8px; }
     drawRefunds(d.refunds, who);
     drawRet(d.ret_days);
     opsHealth = d.health || null;      // 운영 점검 '서버 · DB' 줄 (맨 밑 '서버 상태' 칸은 12-03 에 뺌)
-    const os = d.recent_orders || [];
+    const os = (d.recent_orders || []).slice().sort((a, b) => byMd(b.at, a.at));      // 새 결제가 맨 위 (해가 바뀌어도)
     $("orders").innerHTML = os.length ? os.map((o) =>
       '<div class="order"><div class="p"><div>' + esc(product(o.product)) + (o.refunded ? " · 환불" : "") + '</div><div class="muted">' +
       esc([o.at, who(o), o.platform === "ios" ? "iOS" : "Android", country(o.country)].filter(Boolean).join(" · ")) + "</div></div><span>" + won(o.krw) + "</span></div>").join("")
